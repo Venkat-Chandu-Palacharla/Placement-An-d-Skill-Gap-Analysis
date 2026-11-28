@@ -1,8 +1,9 @@
 from pathlib import Path
+import time
 from uuid import uuid4
 import zipfile
 
-from flask import Blueprint, abort, current_app, flash, redirect, render_template, request, send_from_directory, session, url_for
+from flask import Blueprint, abort, current_app, flash, jsonify, redirect, render_template, request, send_from_directory, session, url_for
 from sqlalchemy.exc import IntegrityError
 from werkzeug.utils import secure_filename
 
@@ -10,12 +11,15 @@ from app.constants import APPLICATION_STATUSES
 from app.extensions import db
 from app.models import Application, CareerRole, Course, CourseProgress, Internship, Job, Skill, Student, StudentProfile, StudentSkill, utc_now
 from app.services.matching import match_percentage
+from app.services.career_chatbot import ChatbotNotConfigured, ChatbotServiceError, generate_reply
 from app.services.recommendations import recommend_courses
 from app.services.resume_skills import find_resume_skills
 from app.services.skill_gap import analyze_skill_gap
 
 student_bp = Blueprint("student", __name__)
 ALLOWED_RESUME_EXTENSIONS = {"pdf", "doc", "docx"}
+
+
 def current_student():
     return db.session.get(Student, session["user_id"])
 
@@ -76,6 +80,53 @@ def _save_resume_and_extract_skills(student, upload, filename):
     (Path(current_app.config["UPLOAD_FOLDER"]) / stored_name).write_bytes(content)
     student.profile.resume_filename = stored_name
     return _add_resume_skills(student, filename, content)
+
+
+@student_bp.get("/chat")
+def career_chat():
+    return render_template("student/chat.html")
+
+
+@student_bp.post("/chat")
+def career_chat_message():
+    payload = request.get_json(silent=True)
+    if not isinstance(payload, dict):
+        return jsonify(error="Send a chat message as JSON."), 400
+    message = payload.get("message")
+    if not isinstance(message, str) or not message.strip() or len(message) > 1500:
+        return jsonify(error="Enter a message of 1 to 1,500 characters."), 400
+
+    history = payload.get("history", [])
+    if not isinstance(history, list):
+        return jsonify(error="Chat history is invalid. Start a new conversation."), 400
+    safe_history = []
+    for item in history[-12:]:
+        if not isinstance(item, dict) or item.get("role") not in {"user", "assistant"}:
+            return jsonify(error="Chat history is invalid. Start a new conversation."), 400
+        content = item.get("content")
+        if not isinstance(content, str) or len(content) > 1500:
+            return jsonify(error="Chat history is too long. Start a new conversation."), 400
+        safe_history.append({"role": item["role"], "content": content})
+
+    if not current_app.config.get("OPENAI_API_KEY", "").strip():
+        return jsonify(error="The career assistant is not configured yet. Add OPENAI_API_KEY to the server environment."), 503
+
+    now = int(time.time())
+    recent = [stamp for stamp in session.get("career_chat_times", []) if now - stamp < 3600]
+    if len(recent) >= 20:
+        return jsonify(error="Chat limit reached for this hour. Please try again later."), 429
+    if recent and now - recent[-1] < 2:
+        return jsonify(error="Please wait a moment before sending another message."), 429
+    recent.append(now)
+    session["career_chat_times"] = recent
+
+    try:
+        reply = generate_reply(current_student(), safe_history, message.strip())
+    except ChatbotNotConfigured:
+        return jsonify(error="The career assistant is not configured yet."), 503
+    except ChatbotServiceError:
+        return jsonify(error="The career assistant could not respond right now. Please try again shortly."), 502
+    return jsonify(reply=reply)
 
 
 @student_bp.get("/")

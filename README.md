@@ -357,6 +357,8 @@ The repository includes `railway.json` for the production web process. To give s
    - `ALLOW_LOCAL_SQLITE=0`
    - `COOKIE_SECURE=1`
    - `SECRET_KEY` to a newly generated random value (never reuse or commit a local secret).
+   - `OPENAI_API_KEY` to a key from your OpenAI API project if you want the AI career assistant enabled.
+   - `OPENAI_MODEL=gpt-6-luna` (optional; this is the default).
 4. Attach a persistent volume to the web service at `/app/instance` so uploaded resumes survive redeploys.
 5. Deploy the web service. Open its shell and run `flask --app run.py init-db` once, then run `flask --app run.py create-admin` for each administrator. Do not run `init-db` on every deployment because it also reseeds starter catalog data.
 6. Generate a public domain for the web service and share that URL. Students and administrators sign in through the same hosted app.
@@ -364,3 +366,11 @@ The repository includes `railway.json` for the production web process. To give s
 The local SQLite database and local administrator accounts are not copied to Railway. Create the administrator accounts against the deployed database using the CLI commands above. Keep the MySQL service private; the web service connects to it through Railway's internal service URL.
 
 Railway's free plan has limited monthly usage credits. App and database usage may exceed the free allowance; review [current Railway pricing](https://railway.com/pricing) before deploying.
+
+## AI Career Assistant
+
+Students can open **AI career assistant** from the student navigation. It uses the student's saved skill levels, career goal, readiness, missing skills, and matching course titles to provide career-preparation guidance. The chat history is held only in the current page, and the Responses API request disables response storage. The student's message and profile summary are sent to OpenAI for each reply.
+
+To enable it locally, add `OPENAI_API_KEY` to the ignored `.env` file and restart the app. You can optionally set `OPENAI_MODEL` to another model available to your API project; the default is `gpt-6-luna`. On Railway, add these as web-service variables. Never put an API key in templates, JavaScript, or a committed file. OpenAI API usage has separate billing from ChatGPT subscriptions; check your API project's billing and usage limits before enabling it.
+
+Without `OPENAI_API_KEY`, students can still open the chat page, but sending a message returns a configuration message.

@@ -38,6 +38,8 @@ def create_app(test_config=None):
         raise RuntimeError("SECRET_KEY configuration required: set a strong SECRET_KEY.")
     app.config.from_mapping(
         SECRET_KEY=secret_key if secret_key else "test-only-secret",
+        OPENAI_API_KEY=os.getenv("OPENAI_API_KEY", ""),
+        OPENAI_MODEL=os.getenv("OPENAI_MODEL", "gpt-6-luna"),
         SQLALCHEMY_DATABASE_URI=database_url,
         SQLALCHEMY_TRACK_MODIFICATIONS=False,
         SESSION_COOKIE_HTTPONLY=True,

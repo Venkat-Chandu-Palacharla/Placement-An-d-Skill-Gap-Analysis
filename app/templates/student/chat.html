@@ -1,0 +1,33 @@
+{% extends 'student/layout.html' %}
+{% block title %}AI career assistant | Pathway{% endblock %}
+{% block workspace %}
+<div class="mb-4">
+  <span class="eyebrow">Pathway assistant</span>
+  <h1 class="page-heading mt-2">AI career assistant</h1>
+  <p class="page-subtitle">Ask for help with your skills, career goal, learning plan, resume, or interview preparation.</p>
+</div>
+<section class="career-chat surface" data-career-chat data-endpoint="{{ url_for('student.career_chat_message') }}" data-csrf="{{ csrf_token() }}">
+  <div class="career-chat__header">
+    <div class="d-flex align-items-center gap-3">
+      <span class="career-chat__avatar"><i class="bi bi-stars"></i></span>
+      <div><strong>Pathway Career Assistant</strong><div class="small text-secondary">Personalized to your saved skills and career goal</div></div>
+    </div>
+    <button type="button" class="btn btn-sm btn-outline-primary" data-chat-clear>New chat</button>
+  </div>
+  <div class="career-chat__privacy"><i class="bi bi-shield-lock me-1"></i>Your message and a summary of your skills and career goal are sent to OpenAI to generate replies. Chat history stays in this page and is not saved in the portal.</div>
+  <div class="career-chat__messages" data-chat-messages role="log" aria-live="polite" aria-label="Chat messages">
+    <div class="career-chat__message career-chat__message--assistant"><strong>Pathway assistant</strong><div>Hi! I can help you make a practical plan from your current skills and career goal. What would you like to work on?</div></div>
+  </div>
+  <div class="career-chat__suggestions" data-chat-suggestions>
+    <button type="button" class="btn btn-sm btn-light" data-chat-prompt="What skills should I focus on next?">What should I learn next?</button>
+    <button type="button" class="btn btn-sm btn-light" data-chat-prompt="Help me prepare for an interview for my career goal.">Prepare for an interview</button>
+    <button type="button" class="btn btn-sm btn-light" data-chat-prompt="Suggest a weekly learning plan based on my skill gaps.">Make a learning plan</button>
+  </div>
+  <form class="career-chat__composer" data-chat-form>
+    <label class="visually-hidden" for="career-chat-input">Your message</label>
+    <textarea class="form-control" id="career-chat-input" name="message" rows="2" maxlength="1500" placeholder="Ask a career question..." required></textarea>
+    <button class="btn btn-primary align-self-end" type="submit" data-chat-send><i class="bi bi-send me-1"></i>Send</button>
+  </form>
+  <div class="small text-secondary mt-2" data-chat-status role="status">AI replies can be wrong. Confirm important career or application details.</div>
+</section>
+{% endblock %}

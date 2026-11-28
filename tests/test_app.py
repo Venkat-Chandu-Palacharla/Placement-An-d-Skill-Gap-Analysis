@@ -139,6 +139,22 @@ class PortalWorkflowTests(unittest.TestCase):
         found = find_resume_skills("candidate.pdf", content.getvalue(), Skill.query.all())
         self.assertEqual({skill.name for skill in found}, {"Python", "SQL"})
 
+    def test_student_career_chat_uses_saved_profile_context(self):
+        self.register_student()
+        self.app.config["OPENAI_API_KEY"] = "test-api-key"
+        self.assertEqual(self.client.get("/student/chat").status_code, 200)
+        with patch("app.routes.student.generate_reply", return_value="Start with SQL and Flask.") as generate:
+            response = self.client.post("/student/chat", json={"message": "What should I learn next?", "history": []})
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.json["reply"], "Start with SQL and Flask.")
+        self.assertEqual(generate.call_args.args[0].email, "taylor@example.edu")
+
+    def test_student_career_chat_requires_server_api_key(self):
+        self.register_student()
+        response = self.client.post("/student/chat", json={"message": "Help me plan my learning."})
+        self.assertEqual(response.status_code, 503)
+        self.assertIn("OPENAI_API_KEY", response.json["error"])
+
     def test_legacy_doc_skill_extraction_uses_doc_parser(self):
         with patch(
             "app.services.resume_skills.extract_doc_text",

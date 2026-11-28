@@ -1,0 +1,35 @@
+{% extends 'admin/layout.html' %}
+{% block title %}Students | Pathway{% endblock %}
+{% block workspace %}
+<div class="d-flex flex-wrap justify-content-between align-items-end gap-3 mb-4">
+  <div><span class="eyebrow">Student directory</span><h1 class="page-heading mt-2">Students</h1>
+    <p class="page-subtitle mb-0">Review student profiles and placement readiness details.</p></div>
+</div>
+<form method="get" class="row g-2 mb-3">
+  <div class="col-md-8"><input class="form-control" name="q" value="{{ query }}" placeholder="Search name, email, or college"></div>
+  <div class="col-md-2 d-grid"><button class="btn btn-outline-primary">Search</button></div>
+  <div class="col-md-2 d-grid"><a href="{{ url_for('admin.students') }}" class="btn btn-light">Clear</a></div>
+</form>
+<div class="surface p-3 p-lg-4">
+{% if students %}
+<div class="table-responsive"><table class="table align-middle">
+<thead><tr><th>Student</th><th>College / program</th><th>Graduation</th><th>Skills</th><th>Career goal</th><th></th></tr></thead>
+<tbody>{% for student in students %}
+<tr>
+  <td class="fw-bold">{{ student.full_name }}<div class="small text-secondary">{{ student.email }}</div></td>
+  <td>{{ student.college_name }}<div class="small text-secondary">{{ student.degree }} · {{ student.department }}</div></td>
+  <td>{{ student.graduation_year }}</td><td>{{ student.skills|length }}</td>
+  <td>{{ student.profile.career_role.title if student.profile and student.profile.career_role else 'Not selected' }}</td>
+  <td class="text-end">
+    {% if student.profile and student.profile.resume_filename %}
+    <a class="btn btn-sm btn-outline-primary me-1" href="{{ url_for('admin.download_student_resume', student_id=student.id) }}" title="Download resume"><i class="bi bi-download"></i></a>
+    {% endif %}
+    <form class="d-inline" method="post" action="{{ url_for('admin.delete_student', student_id=student.id) }}" data-confirm="Delete {{ student.full_name }} and all associated records?">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="btn btn-sm btn-outline-danger" title="Delete student" aria-label="Delete student"><i class="bi bi-trash3"></i></button>
+    </form>
+  </td>
+</tr>
+{% endfor %}</tbody></table></div>
+{% else %}<div class="empty-state">No students found.</div>{% endif %}
+</div>
+{% endblock %}

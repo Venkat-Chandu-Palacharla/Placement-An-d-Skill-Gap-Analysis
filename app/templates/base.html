@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f6f9fc">
+  <title>{% block title %}Pathway | Placement Portal{% endblock %}</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/app.css') }}">
+  {% block head %}{% endblock %}
+</head>
+<body>
+<nav class="navbar navbar-expand-lg app-navbar">
+  <div class="container-fluid px-lg-4">
+    <a class="navbar-brand brand-lockup" href="{{ url_for('main.index') }}"><span class="brand-mark"><i class="bi bi-compass-fill"></i></span><span>pathway<span class="brand-dot">.</span></span></a>
+    <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#siteNav" aria-label="Toggle navigation"><span class="navbar-toggler-icon"></span></button>
+    <div class="collapse navbar-collapse" id="siteNav">
+      {% if session.get('role') == 'student' %}
+        <div class="navbar-nav ms-lg-5"><a class="nav-link" href="{{ url_for('student.dashboard') }}">Dashboard</a><a class="nav-link" href="{{ url_for('student.opportunities') }}">Opportunities</a><a class="nav-link" href="{{ url_for('student.skill_gap') }}">Skill gap</a></div>
+      {% elif session.get('role') == 'admin' %}
+        <div class="navbar-nav ms-lg-5"><a class="nav-link" href="{{ url_for('admin.dashboard') }}">Admin overview</a><a class="nav-link" href="{{ url_for('admin.applications') }}">Applications</a><a class="nav-link" href="{{ url_for('admin.reports') }}">Reports</a></div>
+      {% else %}
+        <div class="navbar-nav ms-lg-5"><a class="nav-link" href="{{ url_for('main.index') }}#about">About</a><a class="nav-link" href="{{ url_for('main.index') }}#features">Features</a><a class="nav-link" href="{{ url_for('main.opportunities') }}">Jobs & internships</a></div>
+      {% endif %}
+      <div class="navbar-nav ms-auto align-items-lg-center gap-lg-2">
+        {% if session.get('role') %}
+          <span class="nav-user"><i class="bi bi-person-circle"></i> {{ session.get('user_name') }}</span>
+          <form method="post" action="{{ url_for('auth.logout') }}" class="d-inline"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="btn btn-outline-dark btn-sm" type="submit">Sign out</button></form>
+        {% else %}
+          <a class="nav-link" href="{{ url_for('auth.login') }}">Log in</a><a class="btn btn-primary btn-sm px-3" href="{{ url_for('auth.register') }}">Create account <i class="bi bi-arrow-up-right ms-1"></i></a>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</nav>
+{% with messages = get_flashed_messages(with_categories=true) %}{% if messages %}<div class="flash-stack container-fluid px-lg-4">{% for category, message in messages %}<div class="alert alert-{{ 'danger' if category == 'error' else 'success' }} alert-dismissible fade show" role="alert">{{ message }}<button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button></div>{% endfor %}</div>{% endif %}{% endwith %}
+<main>{% block content %}{% endblock %}</main>
+<footer class="site-footer"><div class="container d-flex flex-column flex-md-row justify-content-between gap-2"><span>© 2026 Pathway · Smart Placement & Internship Portal</span><span>Built for your next step.</span></div></footer>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
+<script src="{{ url_for('static', filename='js/app.js') }}"></script>
+{% block scripts %}{% endblock %}
+</body>
+</html>

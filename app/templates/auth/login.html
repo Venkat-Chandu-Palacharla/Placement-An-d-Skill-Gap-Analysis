@@ -1,0 +1,11 @@
+{% extends 'base.html' %}
+{% block title %}{{ 'Admin sign in' if admin else 'Student sign in' }} | Pathway{% endblock %}
+{% block content %}
+<div class="container"><div class="auth-panel surface">
+<span class="eyebrow">{{ 'Placement team' if admin else 'Welcome back' }}</span>
+<h1 class="auth-title mt-2">{{ 'Admin sign in' if admin else 'Sign in to Pathway' }}</h1>
+<p class="text-secondary">{{ 'Manage opportunities, students, and placement progress.' if admin else 'Pick up where your career plan left off.' }}</p>
+<form method="post" class="mt-4"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><div class="mb-3"><label class="form-label" for="email">Email address</label><input class="form-control" id="email" name="email" type="email" autocomplete="email" required></div><div class="mb-3"><label class="form-label" for="password">Password</label><input class="form-control" id="password" name="password" type="password" autocomplete="current-password" required></div><button class="btn btn-primary w-100 py-2 mt-2" type="submit">Sign in <i class="bi bi-arrow-right ms-1"></i></button></form>
+{% if admin %}<div class="text-center mt-4 small text-secondary">Student account? <a class="fw-bold" href="{{ url_for('auth.login') }}">Student sign in</a></div>{% else %}<div class="small mt-4 text-secondary">New to Pathway? <a href="{{ url_for('auth.register') }}">Create an account</a></div><a class="btn btn-outline-primary w-100 mt-3" href="{{ url_for('auth.admin_login') }}"><i class="bi bi-shield-lock me-2"></i>Admin sign in</a>{% endif %}
+</div></div>
+{% endblock %}

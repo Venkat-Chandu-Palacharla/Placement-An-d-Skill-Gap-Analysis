@@ -1,0 +1,67 @@
+{% extends 'student/layout.html' %}
+{% block title %}My profile | Pathway{% endblock %}
+{% block workspace %}
+<div class="mb-4">
+  <span class="eyebrow">Your information</span>
+  <h1 class="page-heading mt-2">My profile</h1>
+  <p class="page-subtitle">Keep your background up to date so your matches and applications stay relevant.</p>
+</div>
+<form method="post" enctype="multipart/form-data" class="surface p-4">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <h2 class="section-title mb-3">Personal &amp; education</h2>
+  <div class="row g-3">
+    {% for name,label,value in [
+      ('full_name','Full name',student.full_name),
+      ('username','Username',student.username),
+      ('email','Email address',student.email),
+      ('mobile','Mobile number',student.mobile),
+      ('college_name','College name',student.college_name),
+      ('degree','Degree',student.degree),
+      ('department','Department',student.department),
+      ('graduation_year','Graduation year',student.graduation_year)
+    ] %}
+    <div class="col-md-6">
+      <label class="form-label" for="{{ name }}">{{ label }}</label>
+      <input class="form-control" id="{{ name }}" name="{{ name }}" value="{{ value }}" {{ 'readonly' if name == 'email' }} required>
+    </div>
+    {% endfor %}
+    <div class="col-md-3">
+      <label class="form-label" for="cgpa">CGPA (0-10)</label>
+      <input class="form-control" id="cgpa" name="cgpa" type="number" min="0" max="10" step="0.01" value="{{ student.profile.cgpa or '' }}">
+    </div>
+    <div class="col-md-3">
+      <label class="form-label" for="percentage">Percentage</label>
+      <input class="form-control" id="percentage" name="percentage" type="number" min="0" max="100" step="0.01" value="{{ student.profile.percentage or '' }}">
+    </div>
+    <div class="col-md-6">
+      <label class="form-label" for="career_role_id">Career goal</label>
+      <select class="form-select" name="career_role_id" id="career_role_id">
+        <option value="">Choose later</option>
+        {% for role in roles %}<option value="{{ role.id }}" {{ 'selected' if student.profile.career_role_id == role.id }}>{{ role.title }}</option>{% endfor %}
+      </select>
+    </div>
+    <div class="col-md-6">
+      <label class="form-label" for="resume">Resume (PDF, DOC, DOCX · max 5 MB)</label>
+      <input class="form-control" id="resume" name="resume" type="file" accept=".pdf,.doc,.docx">
+      {% if student.profile.resume_filename %}
+      <a class="small d-inline-block mt-2" href="{{ url_for('student.resume') }}"><i class="bi bi-download"></i> Download current resume</a>
+      {% endif %}
+    </div>
+    <div class="col-12">
+      <label class="form-label" for="bio">About me</label>
+      <textarea class="form-control" id="bio" name="bio" rows="3">{{ student.profile.bio }}</textarea>
+    </div>
+    <div class="col-md-6">
+      <label class="form-label" for="projects">Projects</label>
+      <textarea class="form-control" id="projects" name="projects" rows="4">{{ student.profile.projects }}</textarea>
+    </div>
+    <div class="col-md-6">
+      <label class="form-label" for="certifications">Certifications</label>
+      <textarea class="form-control" id="certifications" name="certifications" rows="4">{{ student.profile.certifications }}</textarea>
+    </div>
+    <div class="col-12 d-flex justify-content-end">
+      <button class="btn btn-primary" type="submit">Save profile <i class="bi bi-check2 ms-1"></i></button>
+    </div>
+  </div>
+</form>
+{% endblock %}

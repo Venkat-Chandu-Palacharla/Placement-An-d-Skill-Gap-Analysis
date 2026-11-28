@@ -1,0 +1,8 @@
+{% extends 'base.html' %}
+{% block content %}<div class="container-fluid px-3 px-lg-4 content-wrap"><div class="dashboard-grid"><aside><nav class="sidebar" aria-label="Admin navigation">
+<a class="sidebar-link {{ 'active' if request.endpoint == 'admin.dashboard' }}" href="{{ url_for('admin.dashboard') }}"><i class="bi bi-grid-1x2"></i><span>Overview</span></a>
+<a class="sidebar-link {{ 'active' if request.endpoint == 'admin.students' }}" href="{{ url_for('admin.students') }}"><i class="bi bi-people"></i><span>Students</span></a>
+{% for kind,label,icon in [('skills','Skills','bi-lightning'),('roles','Career roles','bi-bullseye'),('courses','Courses','bi-journal-bookmark'),('jobs','Jobs','bi-briefcase'),('internships','Internships','bi-lightning-charge')] %}<a class="sidebar-link {{ 'active' if request.endpoint == 'admin.manage' and request.view_args and request.view_args.get('kind') == kind }}" href="{{ url_for('admin.manage', kind=kind) }}"><i class="bi {{ icon }}"></i><span>{{ label }}</span></a>{% endfor %}
+<a class="sidebar-link {{ 'active' if request.endpoint == 'admin.applications' }}" href="{{ url_for('admin.applications') }}"><i class="bi bi-kanban"></i><span>Applications</span></a>
+<a class="sidebar-link {{ 'active' if request.endpoint == 'admin.reports' }}" href="{{ url_for('admin.reports') }}"><i class="bi bi-bar-chart"></i><span>Reports</span></a>
+</nav></aside><section>{% block workspace %}{% endblock %}</section></div></div>{% endblock %}

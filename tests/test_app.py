@@ -105,8 +105,27 @@ class PortalWorkflowTests(unittest.TestCase):
 
     def test_dashboard_resume_upload_adds_detected_docx_skills(self):
         self.register_student()
+        student = Student.query.first()
+        student.profile.career_role = CareerRole.query.filter_by(title="Python Developer").first()
+        db.session.commit()
         document = Document()
-        document.add_paragraph("Experience with Python, SQL, and JavaScript.")
+        for line in [
+            "Taylor Student",
+            "taylor@example.edu | 5551234567",
+            "Summary",
+            "Junior developer interested in backend engineering.",
+            "Education",
+            "B.Tech Computer Science",
+            "North College",
+            "Graduation year: 2027",
+            "CGPA: 8.5",
+            "Experience with Python, SQL, and JavaScript.",
+            "Projects",
+            "Placement portal built with Python and SQL.",
+            "Certifications",
+            "Cloud foundations certificate",
+        ]:
+            document.add_paragraph(line)
         content = BytesIO()
         document.save(content)
         content.seek(0)
@@ -117,8 +136,15 @@ class PortalWorkflowTests(unittest.TestCase):
             follow_redirects=True,
         )
         self.assertEqual(response.status_code, 200)
-        self.assertIn(b"Added 3 skill(s)", response.data)
+        self.assertIn(b"Added 3 skills", response.data)
+        self.assertIn(b"Filled profile fields: Summary, Projects, Certifications, CGPA", response.data)
+        self.assertIn(b"Skill-gap readiness for Python Developer is now 33%", response.data)
         self.assertEqual(StudentSkill.query.count(), 3)
+        student = Student.query.first()
+        self.assertAlmostEqual(float(student.profile.cgpa), 8.5)
+        self.assertIn("backend engineering", student.profile.bio)
+        self.assertIn("Placement portal", student.profile.projects)
+        self.assertIn("Cloud foundations", student.profile.certifications)
 
     def test_resume_skill_extraction_reads_pdf_text(self):
         writer = PdfWriter()

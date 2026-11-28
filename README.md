@@ -41,7 +41,7 @@ Student Module
 - Add and manage technical skills with proficiency levels.
 - Select a target career role.
 - Upload and download a resume.
-- Analyze PDF, legacy DOC, and DOCX resume text and automatically add detected catalog skills to the student profile. Image-only scanned PDFs require OCR and are not analyzed automatically.
+- Analyze PDF, legacy DOC, and DOCX resumes to add detected catalog skills, fill blank profile details (summary, projects, certifications, and education metrics), and recalculate readiness for the selected career goal. Image-only scanned PDFs require OCR and are not analyzed automatically.
 - View skill-gap analysis and readiness percentage.
 - Identify skills missing for the selected career role.
 - View course recommendations and maintain course progress.

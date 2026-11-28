@@ -13,7 +13,7 @@ from app.models import Application, CareerRole, Course, CourseProgress, Internsh
 from app.services.matching import match_percentage
 from app.services.career_chatbot import ChatbotNotConfigured, ChatbotServiceError, generate_reply
 from app.services.recommendations import recommend_courses
-from app.services.resume_skills import find_resume_skills
+from app.services.resume_skills import extract_resume_data, find_resume_skills
 from app.services.skill_gap import analyze_skill_gap
 
 student_bp = Blueprint("student", __name__)
@@ -57,19 +57,49 @@ def _valid_resume(upload):
 
 
 def _add_resume_skills(student, filename, content):
-    """Analyze resume text and add newly identified catalog skills."""
+    """Extract resume details, fill blank profile fields, and add catalog skills."""
+    result = {"added_skills": [], "detected_skills": [], "updated_fields": [], "warning": None}
     try:
+        profile_data = extract_resume_data(filename, content)
         detected = find_resume_skills(filename, content, Skill.query.order_by(Skill.name).all())
     except Exception as error:
         current_app.logger.warning("Could not extract resume text: %s", error)
-        return [], "Resume text could not be read. Check that the file is a valid, unencrypted PDF, DOC, or DOCX."
+        result["warning"] = "Resume text could not be read. Check that the file is valid and unencrypted."
+        return result
+
+    result["detected_skills"] = detected
     existing_ids = {link.skill_id for link in student.skills}
     new_skills = [skill for skill in detected if skill.id not in existing_ids]
     for skill in new_skills:
         db.session.add(StudentSkill(student=student, skill=skill, proficiency="Beginner"))
+    result["added_skills"] = new_skills
+
+    student_fields = {
+        "full_name": "Name", "email": "Email", "mobile": "Phone", "college_name": "College",
+        "degree": "Degree", "department": "Department", "graduation_year": "Graduation year",
+    }
+    profile_fields = {
+        "bio": "Summary", "projects": "Projects", "certifications": "Certifications",
+        "cgpa": "CGPA", "percentage": "Percentage",
+    }
+    for field, label in student_fields.items():
+        value = profile_data.get(field)
+        current_value = getattr(student, field)
+        if value is not None and (current_value is None or not str(current_value).strip()):
+            setattr(student, field, value)
+            result["updated_fields"].append(label)
+    if not student.profile:
+        student.profile = StudentProfile()
+    for field, label in profile_fields.items():
+        value = profile_data.get(field)
+        current_value = getattr(student.profile, field)
+        if value is not None and (current_value is None or not str(current_value).strip()):
+            setattr(student.profile, field, value)
+            result["updated_fields"].append(label)
+
     if not detected:
-        return [], "No catalog skills were found in the resume text. Scanned PDFs need OCR, and only skills in the catalog are added."
-    return new_skills, None
+        result["warning"] = "No catalog skills were found in the resume text. Scanned PDFs need OCR."
+    return result
 
 
 def _save_resume_and_extract_skills(student, upload, filename):
@@ -80,6 +110,29 @@ def _save_resume_and_extract_skills(student, upload, filename):
     (Path(current_app.config["UPLOAD_FOLDER"]) / stored_name).write_bytes(content)
     student.profile.resume_filename = stored_name
     return _add_resume_skills(student, filename, content)
+
+
+def _resume_result_message(student, result):
+    parts = []
+    added = result["added_skills"]
+    detected = result["detected_skills"]
+    if added:
+        names = ", ".join(skill.name for skill in added[:10])
+        more = f" and {len(added) - 10} more" if len(added) > 10 else ""
+        parts.append(f"Added {len(added)} skills: {names}{more}.")
+    elif detected:
+        parts.append("All detected skills were already in your profile.")
+    if result["updated_fields"]:
+        parts.append("Filled profile fields: " + ", ".join(result["updated_fields"]) + ".")
+    role = student.profile.career_role if student.profile else None
+    if role:
+        gap = analyze_skill_gap(student, role)
+        parts.append(f"Skill-gap readiness for {role.title} is now {gap['readiness']}%.")
+    else:
+        parts.append("Choose a career goal to see your skill-gap analysis.")
+    if result["warning"]:
+        parts.append(result["warning"])
+    return " ".join(parts)
 
 
 @student_bp.get("/chat")
@@ -201,7 +254,7 @@ def profile():
                 if resume_error:
                     flash(resume_error, "error")
                     return redirect(url_for("student.profile"))
-                extracted, extraction_message = _save_resume_and_extract_skills(student, upload, _original_filename)
+                resume_result = _save_resume_and_extract_skills(student, upload, _original_filename)
             try:
                 db.session.commit()
             except IntegrityError:
@@ -210,14 +263,8 @@ def profile():
             else:
                 session["user_name"] = student.full_name
                 if upload and upload.filename:
-                    if extraction_message:
-                        flash(extraction_message, "success" if extraction_message.startswith("Resume uploaded") else "info")
-                    elif extracted:
-                        names = ", ".join(skill.name for skill in extracted[:10])
-                        more = f" and {len(extracted) - 10} more" if len(extracted) > 10 else ""
-                        flash(f"Profile updated. Added {len(extracted)} resume skill(s): {names}{more}.", "success")
-                    else:
-                        flash("Profile updated. The detected resume skills were already in your profile.", "success")
+                    category = "info" if resume_result["warning"] else "success"
+                    flash(_resume_result_message(student, resume_result), category)
                 else:
                     flash("Profile updated.", "success")
                 return redirect(url_for("student.profile"))
@@ -239,21 +286,15 @@ def upload_resume():
         flash(error, "error")
         return redirect(url_for("student.dashboard"))
     try:
-        extracted, message = _save_resume_and_extract_skills(student, upload, filename)
+        result = _save_resume_and_extract_skills(student, upload, filename)
         db.session.commit()
     except (ValueError, OSError, zipfile.BadZipFile) as error:
         db.session.rollback()
         current_app.logger.warning("Could not extract resume text: %s", error)
         flash("The resume could not be read. Please try a text-based PDF or DOCX.", "error")
         return redirect(url_for("student.dashboard"))
-    if message:
-        flash(message, "info")
-    elif extracted:
-        names = ", ".join(skill.name for skill in extracted[:10])
-        more = f" and {len(extracted) - 10} more" if len(extracted) > 10 else ""
-        flash(f"Resume analyzed. Added {len(extracted)} skill(s): {names}{more}.", "success")
-    else:
-        flash("Resume uploaded. The detected skills were already in your profile.", "success")
+    category = "info" if result["warning"] else "success"
+    flash(_resume_result_message(student, result), category)
     return redirect(url_for("student.dashboard"))
 
 
@@ -268,16 +309,10 @@ def analyze_saved_resume():
     if not resume_path.is_file() or resume_path.name != filename:
         flash("The saved resume file could not be found. Upload it again.", "error")
         return redirect(url_for("student.dashboard"))
-    extracted, message = _add_resume_skills(student, filename, resume_path.read_bytes())
+    result = _add_resume_skills(student, filename, resume_path.read_bytes())
     db.session.commit()
-    if message:
-        flash(message, "info")
-    elif extracted:
-        names = ", ".join(skill.name for skill in extracted[:10])
-        more = f" and {len(extracted) - 10} more" if len(extracted) > 10 else ""
-        flash(f"Resume analyzed. Added {len(extracted)} skill(s): {names}{more}.", "success")
-    else:
-        flash("Resume analyzed. All matching catalog skills are already in your profile.", "success")
+    category = "info" if result["warning"] else "success"
+    flash(_resume_result_message(student, result), category)
     return redirect(url_for("student.dashboard"))
 
 

@@ -84,7 +84,7 @@ def register():
                 session.clear()
                 session.update(user_id=student.id, role="student", user_name=student.full_name)
                 flash("Your account is ready. Let's build your career plan.", "success")
-                return redirect(url_for("student.dashboard"))
+                return redirect(_safe_next_url(request.args.get("next")) or url_for("student.dashboard"))
     return render_template("auth/register.html")
 
 

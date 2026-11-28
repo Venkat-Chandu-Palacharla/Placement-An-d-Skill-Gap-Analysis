@@ -12,6 +12,7 @@ from app.extensions import db
 from app.models import Application, CareerRole, Course, CourseProgress, Internship, Job, Skill, Student, StudentProfile, StudentSkill, utc_now
 from app.services.matching import match_percentage
 from app.services.career_chatbot import ChatbotNotConfigured, ChatbotServiceError, generate_reply
+from app.services.job_sources import JobProviderError, JobProviderNotConfigured, search_adzuna_jobs, search_remotive_jobs
 from app.services.recommendations import recommend_courses
 from app.services.resume_skills import extract_resume_data, find_resume_skills
 from app.services.skill_gap import analyze_skill_gap
@@ -446,41 +447,108 @@ def opportunities():
     internship_apps = {app.internship_id for app in Application.query.filter_by(student_id=student.id).filter(Application.internship_id.isnot(None)).all()}
     job_results = sorted(((job, match_percentage(names, job.skills), job.id in job_apps) for job in jobs), key=lambda item: item[1], reverse=True) if kind in {"all", "jobs"} else []
     internship_results = sorted(((item, match_percentage(names, item.skills), item.id in internship_apps) for item in internships), key=lambda item: item[1], reverse=True) if kind in {"all", "internships"} else []
+    live_jobs = []
+    live_jobs_notice = None
+    remotive_jobs = []
+    remotive_notice = None
+    remotive_internships = []
+    remotive_internship_notice = None
+    if kind in {"all", "jobs"}:
+        try:
+            remotive_jobs = search_remotive_jobs(query, skill_query, experience_query)
+        except JobProviderError:
+            remotive_notice = "Remotive listings are temporarily unavailable. You can still browse the placement-team listings below."
+        try:
+            live_jobs = search_adzuna_jobs(query, skill_query, experience_query)
+        except JobProviderNotConfigured:
+            live_jobs_notice = "Live India jobs need Adzuna credentials. Set ADZUNA_APP_ID and ADZUNA_APP_KEY in your local .env file, then restart the app."
+        except JobProviderError:
+            live_jobs_notice = "Live listings are temporarily unavailable. You can still browse the placement-team listings below."
+    if kind in {"all", "internships"}:
+        try:
+            remotive_internships = search_remotive_jobs(
+                query, skill_query, experience_query, internship_only=True
+            )
+        except JobProviderError:
+            remotive_internship_notice = "Remotive internship listings are temporarily unavailable. You can still browse the placement-team listings below."
     return render_template(
         "student/opportunities.html", jobs=job_results, internships=internship_results,
         query=query, kind=kind, skill=skill_query, experience=experience_query,
+        live_jobs=live_jobs, live_jobs_notice=live_jobs_notice,
+        remotive_jobs=remotive_jobs, remotive_notice=remotive_notice,
+        remotive_internships=remotive_internships,
+        remotive_internship_notice=remotive_internship_notice,
     )
 
 
-@student_bp.post("/apply/<string:kind>/<int:opportunity_id>")
+@student_bp.route("/apply/<string:kind>/<int:opportunity_id>", methods=["GET", "POST"])
 def apply(kind, opportunity_id):
     student = current_student()
     if kind == "job":
         opportunity = db.session.get(Job, opportunity_id)
         if not opportunity or not opportunity.active:
             abort(404)
-        existing = Application.query.filter_by(student_id=student.id, job_id=opportunity_id).first()
-        application = Application(student_id=student.id, job_id=opportunity.id)
     elif kind == "internship":
         opportunity = db.session.get(Internship, opportunity_id)
         if not opportunity or not opportunity.active:
             abort(404)
-        existing = Application.query.filter_by(student_id=student.id, internship_id=opportunity_id).first()
-        application = Application(student_id=student.id, internship_id=opportunity.id)
     else:
         abort(404)
+    if opportunity.title.startswith("DEMO:") or "DEMO ONLY" in (opportunity.eligibility or ""):
+        flash("Demo listings are fictional and cannot be applied to.", "error")
+        return redirect(url_for("student.opportunities"))
+
+    application_query = Application.query.filter_by(student_id=student.id)
+    if kind == "job":
+        application_query = application_query.filter_by(job_id=opportunity_id)
+    else:
+        application_query = application_query.filter_by(internship_id=opportunity_id)
+    existing = application_query.first()
     if existing:
         flash("You have already applied to this opportunity.", "error")
+        return redirect(url_for("student.applications"))
+
+    form_data = {
+        "applicant_name": request.form.get("applicant_name", student.full_name).strip(),
+        "applicant_email": request.form.get("applicant_email", student.email).strip().lower(),
+        "applicant_mobile": request.form.get("applicant_mobile", student.mobile).strip(),
+        "cover_letter": request.form.get("cover_letter", "").strip(),
+    }
+    if request.method == "GET":
+        return render_template(
+            "student/apply.html", kind=kind, opportunity=opportunity,
+            student=student, form_data=form_data,
+        )
+
+    if not all(form_data[key] for key in ("applicant_name", "applicant_email", "applicant_mobile")):
+        flash("Please complete your name, email, and phone number.", "error")
+    elif "@" not in form_data["applicant_email"] or "." not in form_data["applicant_email"].split("@")[-1]:
+        flash("Enter a valid email address.", "error")
+    elif len(form_data["applicant_name"]) > 120 or len(form_data["applicant_email"]) > 120:
+        flash("Name and email must be 120 characters or fewer.", "error")
+    elif len(form_data["applicant_mobile"]) > 20 or len(form_data["cover_letter"]) > 4000:
+        flash("Phone must be 20 characters or fewer and cover letter 4,000 characters or fewer.", "error")
     else:
+        application = Application(
+            student_id=student.id,
+            job_id=opportunity.id if kind == "job" else None,
+            internship_id=opportunity.id if kind == "internship" else None,
+            **form_data,
+        )
         db.session.add(application)
         try:
             db.session.commit()
         except IntegrityError:
             db.session.rollback()
             flash("You have already applied to this opportunity.", "error")
-        else:
-            flash("Application submitted. You can follow updates here.", "success")
-    return redirect(url_for("student.applications"))
+            return redirect(url_for("student.applications"))
+        flash("Your application was submitted. You can follow updates here.", "success")
+        return redirect(url_for("student.applications"))
+
+    return render_template(
+        "student/apply.html", kind=kind, opportunity=opportunity,
+        student=student, form_data=form_data,
+    )
 
 
 @student_bp.get("/applications")

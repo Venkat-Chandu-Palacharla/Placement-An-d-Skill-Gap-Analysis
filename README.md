@@ -552,4 +552,30 @@ Add a license file to the repository if you intend to distribute this project un
 
 ---
 
+## AI Project Guide
+
+To enable it locally, add `OPENAI_API_KEY` to the ignored `.env` file and restart the app. You can optionally set `OPENAI_MODEL` to another model available to your API project; the default is `gpt-6-luna`. On Railway, add these as web-service variables. Never put an API key in templates, JavaScript, or a committed file. OpenAI API usage has separate billing from ChatGPT subscriptions; check your API project's billing and usage limits before enabling it.
+
+Without `OPENAI_API_KEY`, students can still open the chat page, but sending a message returns a configuration message.
+
+## Live Job Search
+
+The public and student opportunity pages show jobs and internship-type roles from Remotive's free public API alongside listings created by the placement team. Remotive does not require an API key. The feed contains remote roles; internships are separated using its `job_type` field (or an internship title when that field is blank). Listings are delayed by 24 hours, and Remotive's terms require the site to be named as the source and each listing to link back to Remotive. Pathway caches the feed for six hours and filters the cached results locally, following Remotive's recommendation to request the feed only a few times per day. See the [Remotive API documentation and terms](https://github.com/remotive-com/remote-jobs-api).
+
+The starter database also includes clearly labeled **DEMO** jobs in Indian cities and a demo internship for preview/testing only. They are fictional, have no real application links, and cannot be applied to. Seed them into an existing local database by running `flask --app run.py init-db`.
+
+Students can select **Apply now** on a placement-team job or internship to submit their contact details and an optional cover letter. Applications appear in the student tracker and the placement team's application review page. External Remotive and Adzuna listings open at their source for applying. On an existing database, run `flask --app run.py init-db` once after upgrading to add the application detail fields.
+
+Remotive results are not saved to the portal database, skill-matched, or tracked in the application tracker. They may not include local or on-site India roles. Adzuna is still available as an optional additional source; its results link out to Adzuna and may have shortened descriptions. External job sources do not replace listings managed by the placement team.
+
+Create an application at [Adzuna Developer](https://developer.adzuna.com/signup) to receive a separate `app_id` and `app_key`, then put them in the ignored local `.env` file:
+
+```text
+ADZUNA_APP_ID=your-adzuna-app-id
+ADZUNA_APP_KEY=your-adzuna-app-key
+ADZUNA_COUNTRY=in
+```
+
+Restart the app after configuring these values. The OpenAI API key is not a job-search credential. Do not put either provider's credentials in templates, JavaScript, or committed files. See the [Adzuna API overview](https://developer.adzuna.com/overview) and [search endpoint documentation](https://developer.adzuna.com/docs/search) for supported markets, access requirements, and terms.
+
 **Pathway – Build Your Skills. Discover Opportunities. Prepare for Your Career.**

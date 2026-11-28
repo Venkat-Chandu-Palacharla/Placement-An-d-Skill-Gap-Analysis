@@ -1,9 +1,107 @@
 {% extends 'base.html' %}
-{% block title %}Jobs & Internships | Pathway{% endblock %}
-{% block content %}<div class="container content-wrap"><div class="d-flex flex-wrap justify-content-between align-items-end gap-3 mb-4"><div><span class="eyebrow">Explore opportunities</span><h1 class="page-heading mt-2">Your next opportunity starts here.</h1><p class="page-subtitle mb-0">Browse openings shared by your placement team.</p></div><a class="btn btn-primary" href="{{ url_for('auth.register') }}">Join Pathway <i class="bi bi-arrow-right ms-1"></i></a></div><form class="row g-2 mb-4" method="get">
-  <div class="col-md-5"><input class="form-control" name="q" value="{{ query }}" placeholder="Search role, company, or location"></div>
-  <div class="col-md-2"><input class="form-control" name="skill" value="{{ skill }}" placeholder="Required skill"></div>
-  <div class="col-md-2"><input class="form-control" name="experience" value="{{ experience }}" placeholder="Experience"></div>
-  <div class="col-md-2"><select class="form-select" name="type"><option value="all" {{ 'selected' if kind == 'all' }}>Jobs &amp; internships</option><option value="jobs" {{ 'selected' if kind == 'jobs' }}>Jobs</option><option value="internships" {{ 'selected' if kind == 'internships' }}>Internships</option></select></div>
-  <div class="col-md-1 d-grid"><button class="btn btn-outline-primary">Go</button></div>
-</form><div class="row g-4"><div class="col-lg-6"><h2 class="section-title mb-3">Jobs</h2>{% for job in jobs %}<article class="opportunity-card mb-3"><div class="d-flex gap-3"><span class="company-mark">{{ job.company_name[:1] }}</span><div class="flex-grow-1"><div class="text-secondary small">{{ job.company_name }} · {{ job.location }}</div><h3 class="h5 fw-bold mt-1">{{ job.title }}</h3><p class="text-secondary small">{{ job.description }}</p><div>{% for skill in job.skills %}<span class="skill-chip">{{ skill.name }}</span>{% endfor %}</div><div class="mt-3 d-flex justify-content-between small text-secondary"><span>{{ job.salary }} · {{ job.experience }}</span><span>Deadline {{ job.deadline or 'Not listed' }}</span></div></div></div></article>{% else %}<div class="empty-state surface">No job listings match your search yet.</div>{% endfor %}</div><div class="col-lg-6"><h2 class="section-title mb-3">Internships</h2>{% for item in internships %}<article class="opportunity-card mb-3"><div class="d-flex gap-3"><span class="company-mark"><i class="bi bi-lightning-charge"></i></span><div class="flex-grow-1"><div class="text-secondary small">{{ item.company_name }} · {{ item.location }}</div><h3 class="h5 fw-bold mt-1">{{ item.title }}</h3><p class="text-secondary small">{{ item.description }}</p><div>{% for skill in item.skills %}<span class="skill-chip">{{ skill.name }}</span>{% endfor %}</div><div class="mt-3 d-flex justify-content-between small text-secondary"><span>{{ item.stipend }} · {{ item.duration }}</span><span>Deadline {{ item.deadline or 'Not listed' }}</span></div></div></div></article>{% else %}<div class="empty-state surface">No internship listings match your search yet.</div>{% endfor %}</div></div></div>{% endblock %}
+{% block title %}Jobs & internships | Pathway{% endblock %}
+{% block content %}
+<div class="container content-wrap">
+  <div class="opportunity-page-heading d-flex flex-wrap justify-content-between align-items-end gap-3 mb-4">
+    <div><span class="eyebrow">Explore opportunities</span><h1 class="page-heading mt-2 mb-1">Find your next opportunity.</h1><p class="page-subtitle mb-0">Browse jobs and internships shared by your placement team.</p></div>
+    <a class="btn btn-primary" href="{{ url_for('auth.register') }}">Join Pathway <i class="bi bi-arrow-right ms-1"></i></a>
+  </div>
+  <div class="opportunity-browser">
+    <aside class="opportunity-filter-panel surface">
+      <div class="d-flex justify-content-between align-items-center mb-3"><h2 class="section-title mb-0"><i class="bi bi-sliders me-2"></i>Filters</h2><a class="small" href="{{ url_for('main.opportunities') }}">Clear</a></div>
+      <form method="get">
+        <div class="filter-group"><label class="form-label" for="opportunity-query">Search</label><div class="filter-search"><i class="bi bi-search"></i><input id="opportunity-query" class="form-control" name="q" value="{{ query }}" placeholder="Role, company, location"></div></div>
+        <div class="filter-group"><label class="form-label" for="opportunity-kind">Opportunity type</label><select class="form-select" id="opportunity-kind" name="type"><option value="all" {{ 'selected' if kind == 'all' }}>Jobs &amp; internships</option><option value="jobs" {{ 'selected' if kind == 'jobs' }}>Jobs</option><option value="internships" {{ 'selected' if kind == 'internships' }}>Internships</option></select></div>
+        <div class="filter-group"><label class="form-label" for="opportunity-skill">Required skill</label><input class="form-control" id="opportunity-skill" name="skill" value="{{ skill }}" placeholder="e.g. Python"></div>
+        <div class="filter-group"><label class="form-label" for="opportunity-experience">Experience</label><input class="form-control" id="opportunity-experience" name="experience" value="{{ experience }}" placeholder="e.g. Fresher"></div>
+        <button class="btn btn-primary w-100 mt-2" type="submit">Show opportunities <i class="bi bi-arrow-right ms-1"></i></button>
+      </form>
+      <div class="filter-help"><i class="bi bi-info-circle me-1"></i>Sign in to see skill-match scores and track applications.</div>
+    </aside>
+    <section class="opportunity-results">
+      <div class="opportunity-results__heading"><div><span class="eyebrow">Open roles</span><h2 class="section-title mt-2 mb-0">{{ jobs|length + internships|length + live_jobs|length + remotive_jobs|length + remotive_internships|length }} opportunities</h2></div><div class="d-flex flex-wrap justify-content-end align-items-center gap-2">{% if kind != 'all' or query or skill or experience %}<a class="btn btn-sm btn-outline-primary" href="{{ url_for('main.opportunities') }}"><i class="bi bi-arrow-left me-1"></i>Back to all opportunities</a>{% endif %}<div class="opportunity-counts"><span><i class="bi bi-briefcase"></i>{{ jobs|length + live_jobs|length + remotive_jobs|length }} jobs</span><span><i class="bi bi-lightning"></i>{{ internships|length + remotive_internships|length }} internships</span></div></div></div>
+      {% if kind in ['all', 'jobs'] %}
+      <section class="live-jobs-section mb-4">
+        <div class="live-jobs-heading"><div><span class="eyebrow">Free remote jobs from Remotive</span><h2 class="section-title mt-2 mb-0">Remote opportunities</h2></div><span class="live-source-badge"><i class="bi bi-globe2 me-1"></i>External listings</span></div>
+        <p class="small text-secondary mt-2 mb-3">Remote roles supplied by <a href="https://remotive.com" target="_blank" rel="noopener noreferrer">Remotive</a>. Listings are delayed by 24 hours; follow each link to Remotive to view details and apply. These jobs are not managed by the placement team.</p>
+        {% if remotive_notice %}<div class="live-jobs-notice"><i class="bi bi-info-circle"></i><span>{{ remotive_notice }}</span></div>
+        {% elif remotive_jobs %}
+        <div class="row g-3">
+          {% for job in remotive_jobs %}
+          <div class="col-xl-6"><article class="live-job-card h-100">
+            <div class="live-job-card__top"><span class="company-mark">{{ job.company[:1] if job.company else 'R' }}</span><span class="live-source-badge">Remotive</span></div>
+            <h3 class="h6 fw-bold mt-3 mb-1">{{ job.title }}</h3><div class="small text-secondary">{{ job.company or 'Company not listed' }} · {{ job.location or 'Location not listed' }}</div>
+            {% if job.description %}<p class="small text-secondary live-job-card__description mt-2">{{ job.description }}</p>{% endif %}
+            <div class="live-job-card__footer"><span class="small text-secondary">{{ job.salary_range or job.contract_type or 'Salary not listed' }}</span>{% if job.url %}<a class="btn btn-sm btn-outline-primary" href="{{ job.url }}" target="_blank" rel="noopener noreferrer">View on Remotive <i class="bi bi-box-arrow-up-right ms-1"></i></a>{% else %}<span class="small text-secondary">No application link</span>{% endif %}</div>
+          </article></div>
+          {% endfor %}
+        </div>
+        {% else %}<div class="live-jobs-notice"><i class="bi bi-search"></i><span>No Remotive listings matched this search.</span></div>{% endif %}
+      </section>
+      {% endif %}
+      {% if kind in ['all', 'internships'] %}
+      <section class="live-jobs-section mb-4">
+        <div class="live-jobs-heading"><div><span class="eyebrow">Remote internships from Remotive</span><h2 class="section-title mt-2 mb-0">More internships from the web</h2></div><span class="live-source-badge"><i class="bi bi-globe2 me-1"></i>External listings</span></div>
+        <p class="small text-secondary mt-2 mb-3">Internship listings supplied by <a href="https://remotive.com" target="_blank" rel="noopener noreferrer">Remotive</a>. Listings are delayed by 24 hours; follow each link to Remotive to view details and apply.</p>
+        {% if remotive_internship_notice %}<div class="live-jobs-notice"><i class="bi bi-info-circle"></i><span>{{ remotive_internship_notice }}</span></div>
+        {% elif remotive_internships %}
+        <div class="row g-3">
+          {% for item in remotive_internships %}
+          <div class="col-xl-6"><article class="live-job-card h-100">
+            <div class="live-job-card__top"><span class="company-mark">{{ item.company[:1] if item.company else 'R' }}</span><span class="live-source-badge">Remotive</span></div>
+            <h3 class="h6 fw-bold mt-3 mb-1">{{ item.title }}</h3><div class="small text-secondary">{{ item.company or 'Company not listed' }} · {{ item.location or 'Location not listed' }}</div>
+            {% if item.description %}<p class="small text-secondary live-job-card__description mt-2">{{ item.description }}</p>{% endif %}
+            <div class="live-job-card__footer"><span class="small text-secondary">{{ item.salary_range or 'Internship' }}</span>{% if item.url %}<a class="btn btn-sm btn-outline-primary" href="{{ item.url }}" target="_blank" rel="noopener noreferrer">View on Remotive <i class="bi bi-box-arrow-up-right ms-1"></i></a>{% else %}<span class="small text-secondary">No application link</span>{% endif %}</div>
+          </article></div>
+          {% endfor %}
+        </div>
+        {% else %}<div class="live-jobs-notice"><i class="bi bi-search"></i><span>No live Remotive remote internships matched this search.</span></div>{% endif %}
+      </section>
+      {% endif %}
+      {% if kind in ['all', 'jobs'] %}
+      <section class="live-jobs-section mb-4">
+        <div class="live-jobs-heading"><div><span class="eyebrow">Live India jobs from Adzuna</span><h2 class="section-title mt-2 mb-0">Current Indian job opportunities</h2></div><span class="live-source-badge"><i class="bi bi-globe2 me-1"></i>External listings</span></div>
+        <p class="small text-secondary mt-2 mb-3">These listings come from Adzuna. Follow the listing link to view details and apply with the provider; they are not managed by the placement team.</p>
+        {% if live_jobs_notice %}<div class="live-jobs-notice"><i class="bi bi-info-circle"></i><span>{{ live_jobs_notice }}</span></div>
+        {% elif live_jobs %}
+        <div class="row g-3">
+          {% for job in live_jobs %}
+          <div class="col-xl-6"><article class="live-job-card h-100">
+            <div class="live-job-card__top"><span class="company-mark">{{ job.company[:1] if job.company else 'A' }}</span><span class="live-source-badge">Adzuna</span></div>
+            <h3 class="h6 fw-bold mt-3 mb-1">{{ job.title }}</h3><div class="small text-secondary">{{ job.company or 'Company not listed' }} · {{ job.location or 'Location not listed' }}</div>
+            {% if job.description %}<p class="small text-secondary live-job-card__description mt-2">{{ job.description }}</p>{% endif %}
+            <div class="live-job-card__footer"><span class="small text-secondary">{{ job.salary_range or job.contract_type or 'Salary not listed' }}</span>{% if job.url %}<a class="btn btn-sm btn-outline-primary" href="{{ job.url }}" target="_blank" rel="noopener noreferrer">View &amp; apply on Adzuna <i class="bi bi-box-arrow-up-right ms-1"></i></a>{% else %}<span class="small text-secondary">No application link</span>{% endif %}</div>
+          </article></div>
+          {% endfor %}
+        </div>
+        {% else %}<div class="live-jobs-notice"><i class="bi bi-search"></i><span>No live Adzuna listings matched this search.</span></div>{% endif %}
+      </section>
+      {% endif %}
+      <div class="placement-listings-heading"><span class="eyebrow">Placement team listings</span><h2 class="section-title mt-2">Curated opportunities</h2></div>
+      <div class="row g-3">
+        {% for job in jobs %}
+        <div class="col-xl-6"><article class="opportunity-card opportunity-card--modern h-100">
+          <div class="opportunity-card__top"><span class="company-mark">{{ job.company_name[:1] }}</span><span class="opportunity-kind"><i class="bi bi-briefcase me-1"></i>Job</span></div>
+          <div class="small text-secondary mt-3">{{ job.company_name }} <span class="mx-1">·</span> {{ job.location }}</div><h3 class="h5 fw-bold mt-1">{% if job.title.startswith('DEMO:') or 'DEMO ONLY' in (job.eligibility or '') %}{{ job.title }}{% else %}<a href="{{ url_for('student.apply', kind='job', opportunity_id=job.id) }}">{{ job.title }}</a>{% endif %}</h3>
+          {% if job.title.startswith('DEMO:') or 'DEMO ONLY' in (job.eligibility or '') %}<span class="badge rounded-pill bg-warning-subtle text-warning-emphasis">Demo — not a real vacancy</span>{% endif %}
+          <p class="small text-secondary opportunity-description">{{ job.description }}</p>
+          <div class="opportunity-skills">{% for skill in job.skills %}<span class="skill-chip">{{ skill.name }}</span>{% else %}<span class="small text-secondary">No specific skills listed</span>{% endfor %}</div>
+          <div class="opportunity-card__footer"><div><strong>{{ job.salary }}</strong><small>{{ job.experience }}</small></div><div class="text-end"><small>Deadline</small><strong>{{ job.deadline or 'Not listed' }}</strong>{% if not (job.title.startswith('DEMO:') or 'DEMO ONLY' in (job.eligibility or '')) %}<a class="btn btn-sm btn-primary mt-2" href="{{ url_for('student.apply', kind='job', opportunity_id=job.id) }}">Apply now <i class="bi bi-arrow-right ms-1"></i></a>{% endif %}</div></div>
+        </article></div>
+        {% endfor %}
+        {% for item in internships %}
+        <div class="col-xl-6"><article class="opportunity-card opportunity-card--modern h-100">
+          <div class="opportunity-card__top"><span class="company-mark"><i class="bi bi-lightning-charge"></i></span><span class="opportunity-kind opportunity-kind--teal"><i class="bi bi-lightning me-1"></i>Internship</span></div>
+          <div class="small text-secondary mt-3">{{ item.company_name }} <span class="mx-1">·</span> {{ item.location }}</div><h3 class="h5 fw-bold mt-1">{% if item.title.startswith('DEMO:') or 'DEMO ONLY' in (item.eligibility or '') %}{{ item.title }}{% else %}<a href="{{ url_for('student.apply', kind='internship', opportunity_id=item.id) }}">{{ item.title }}</a>{% endif %}</h3>
+          {% if item.title.startswith('DEMO:') or 'DEMO ONLY' in (item.eligibility or '') %}<span class="badge rounded-pill bg-warning-subtle text-warning-emphasis">Demo — not a real vacancy</span>{% endif %}
+          <p class="small text-secondary opportunity-description">{{ item.description }}</p>
+          <div class="opportunity-skills">{% for skill in item.skills %}<span class="skill-chip">{{ skill.name }}</span>{% else %}<span class="small text-secondary">No specific skills listed</span>{% endfor %}</div>
+          <div class="opportunity-card__footer"><div><strong>{{ item.stipend }}</strong><small>{{ item.duration }}</small></div><div class="text-end"><small>Deadline</small><strong>{{ item.deadline or 'Not listed' }}</strong>{% if not (item.title.startswith('DEMO:') or 'DEMO ONLY' in (item.eligibility or '')) %}<a class="btn btn-sm btn-primary mt-2" href="{{ url_for('student.apply', kind='internship', opportunity_id=item.id) }}">Apply now <i class="bi bi-arrow-right ms-1"></i></a>{% endif %}</div></div>
+        </article></div>
+        {% endfor %}
+        {% if not jobs and not internships and not live_jobs and not live_jobs_notice and not remotive_jobs and not remotive_notice and not remotive_internships and not remotive_internship_notice %}<div class="col-12"><div class="surface empty-state"><i class="bi bi-search"></i><p class="mt-2 mb-0">No opportunities match these filters. Try changing your search.</p></div></div>{% endif %}
+      </div>
+    </section>
+  </div>
+</div>
+{% endblock %}

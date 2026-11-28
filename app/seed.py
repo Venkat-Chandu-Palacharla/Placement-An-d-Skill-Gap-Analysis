@@ -1,5 +1,3 @@
-from datetime import date, timedelta
-
 from app.extensions import db
 from app.models import CareerRole, Course, Internship, Job, Skill
 
@@ -35,6 +33,32 @@ COURSE_CATALOG = [
     ("Pandas Getting Started", "Pandas", "Load, clean, transform, and analyze tabular data with Pandas.", "Intermediate", "https://pandas.pydata.org/docs/getting_started/intro_tutorials/"),
     ("Communication Skills for Engineers", "Communication", "Practice clear written, verbal, and collaborative communication.", "Beginner", "https://www.coursera.org/learn/wharton-communication-skills"),
 ]
+DEMO_INDIA_JOBS = [
+    (
+        "DEMO: Junior Python Developer", "Bengaluru, India", "₹5-8 LPA (demo)", "0-1 years",
+        "DEMO ONLY: Fictional sample listing for preview and testing. This is not a real vacancy. "
+        "Build and test Python web features with a sample product team.",
+        ["Python", "SQL", "Flask", "Git"],
+    ),
+    (
+        "DEMO: Frontend Developer", "Hyderabad, India", "₹4-6 LPA (demo)", "Fresher",
+        "DEMO ONLY: Fictional sample listing for preview and testing. This is not a real vacancy. "
+        "Practice building responsive interfaces with HTML, CSS, and JavaScript.",
+        ["HTML", "CSS", "JavaScript", "React"],
+    ),
+    (
+        "DEMO: Data Analyst Trainee", "Pune, India", "₹4-7 LPA (demo)", "0-1 years",
+        "DEMO ONLY: Fictional sample listing for preview and testing. This is not a real vacancy. "
+        "Explore sample datasets and prepare simple analysis reports.",
+        ["Python", "SQL", "Data Analysis", "Pandas"],
+    ),
+    (
+        "DEMO: Junior Java Developer", "Chennai, India", "₹5-7 LPA (demo)", "Fresher",
+        "DEMO ONLY: Fictional sample listing for preview and testing. This is not a real vacancy. "
+        "Work through sample Java services and database exercises.",
+        ["Java", "SQL", "Git", "Data Structures"],
+    ),
+]
 
 
 def seed_database():
@@ -58,20 +82,40 @@ def seed_database():
         if not Course.query.filter_by(title=title).first():
             db.session.add(Course(title=title, skill=skills[skill_name], description=description, level=level, url=url))
 
-    if Job.query.count() == 0:
-        db.session.add(Job(
-            company_name="Northstar Labs", title="Junior Python Developer",
-            description="Help build and maintain internal web services with a supportive engineering team.",
-            location="Bengaluru / Hybrid", salary="₹5-8 LPA", eligibility="B.Tech / equivalent; graduating 2025-2027",
-            experience="0-1 years", deadline=date.today() + timedelta(days=30), application_url="https://example.com/jobs",
-            skills=[skills[name] for name in ["Python", "SQL", "Flask", "Git"]],
-        ))
-    if Internship.query.count() == 0:
+    for title, location, salary, experience, description, skill_names in DEMO_INDIA_JOBS:
+        company_name = "Pathway Demo Employer"
+        if not Job.query.filter_by(company_name=company_name, title=title).first():
+            db.session.add(Job(
+                company_name=company_name,
+                title=title,
+                description=description,
+                location=location,
+                salary=salary,
+                eligibility="DEMO ONLY: Fictional sample opportunity; not a real vacancy.",
+                experience=experience,
+                application_url="",
+                skills=[skills[name] for name in skill_names],
+            ))
+    starter_internship = Internship.query.filter_by(
+        company_name="Brightside Analytics",
+        title="Data Analyst Intern",
+    ).first()
+    if starter_internship and starter_internship.application_url == "https://example.com/internships":
+        starter_internship.title = "DEMO: Data Analyst Intern"
+        starter_internship.description = (
+            "DEMO ONLY: Fictional sample listing for preview and testing. This is not a real vacancy. "
+            + starter_internship.description
+        )
+        starter_internship.eligibility = "DEMO ONLY: Fictional sample opportunity; not a real vacancy."
+        starter_internship.application_url = ""
+        starter_internship.deadline = None
+    elif Internship.query.count() == 0:
         db.session.add(Internship(
-            company_name="Brightside Analytics", title="Data Analyst Intern",
-            description="Work with analysts to prepare datasets, explore trends, and communicate findings.",
-            duration="12 weeks", stipend="₹20,000 / month", location="Remote", eligibility="Students graduating in 2025-2027",
-            deadline=date.today() + timedelta(days=45), application_url="https://example.com/internships",
+            company_name="Brightside Analytics", title="DEMO: Data Analyst Intern",
+            description="DEMO ONLY: Fictional sample listing for preview and testing. This is not a real vacancy.",
+            duration="12 weeks", stipend="₹20,000 / month (demo)", location="Remote",
+            eligibility="DEMO ONLY: Fictional sample opportunity; not a real vacancy.",
+            application_url="",
             skills=[skills[name] for name in ["Python", "SQL", "Data Analysis", "Pandas"]],
         ))
     db.session.commit()

@@ -34,6 +34,10 @@ document.addEventListener('DOMContentLoaded', () => {
     const send = form.querySelector('[data-chat-send]');
     const status = chat.querySelector('[data-chat-status]');
     const suggestions = chat.querySelector('[data-chat-suggestions]');
+    const welcomePanel = chat.querySelector('[data-chat-welcome-panel]');
+    const welcome = chat.dataset.chatWelcome || 'Hi! I can help you make a practical plan from your current skills and career goal. What would you like to work on?';
+    const responseStatus = chat.dataset.chatResponseStatus || 'Replies use your saved portal skills and goal. Chat history is not saved in the portal.';
+    const initialStatus = status.textContent;
     let history = [];
 
     const appendMessage = (role, content) => {
@@ -59,6 +63,7 @@ document.addEventListener('DOMContentLoaded', () => {
       send.disabled = true;
       status.textContent = 'Thinking...';
       suggestions.hidden = true;
+      welcomePanel.hidden = true;
       const pending = appendMessage('assistant', 'Thinking...');
       try {
         const response = await fetch(chat.dataset.endpoint, {
@@ -70,7 +75,7 @@ document.addEventListener('DOMContentLoaded', () => {
         if (!response.ok) throw new Error(result.error || 'The assistant could not respond.');
         pending.querySelector('div').textContent = result.reply;
         history = [...previousHistory, { role: 'user', content: message }, { role: 'assistant', content: result.reply }].slice(-12);
-        status.textContent = 'Replies use your saved portal skills and goal. Chat history is not saved in the portal.';
+        status.textContent = responseStatus;
       } catch (error) {
         pending.querySelector('div').textContent = error.message;
         status.textContent = 'Check your connection or API configuration, then try again.';
@@ -94,13 +99,17 @@ document.addEventListener('DOMContentLoaded', () => {
       });
     });
 
-    chat.querySelector('[data-chat-clear]').addEventListener('click', () => {
-      history = [];
-      messages.replaceChildren();
-      appendMessage('assistant', 'Hi! I can help you make a practical plan from your current skills and career goal. What would you like to work on?');
-      suggestions.hidden = false;
-      status.textContent = 'AI replies can be wrong. Confirm important career or application details.';
-      input.focus();
+    chat.querySelectorAll('[data-chat-clear]').forEach((button) => {
+      button.addEventListener('click', () => {
+        history = [];
+        messages.replaceChildren();
+        appendMessage('assistant', welcome);
+        input.value = '';
+        welcomePanel.hidden = false;
+        suggestions.hidden = false;
+        status.textContent = initialStatus;
+        input.focus();
+      });
     });
   }
 });

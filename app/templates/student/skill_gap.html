@@ -1,15 +1,50 @@
 {% extends 'student/layout.html' %}
 {% block title %}Skill-gap analysis | Pathway{% endblock %}
 {% block workspace %}
-<div class="mb-4"><span class="eyebrow">Career readiness</span><h1 class="page-heading mt-2">Skill-gap analysis</h1><p class="page-subtitle">Choose a career goal to compare your saved skills with its database requirements.</p></div>
-<form class="surface p-3 mb-3 d-flex flex-wrap gap-2 align-items-end" method="post"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><div class="flex-grow-1"><label class="form-label" for="role_id">Career goal</label><select id="role_id" name="role_id" class="form-select" required><option value="">Select a role</option>{% for item in roles %}<option value="{{ item.id }}" {{ 'selected' if role and role.id == item.id }}>{{ item.title }}</option>{% endfor %}</select></div><button class="btn btn-primary" type="submit">Analyze skills <i class="bi bi-arrow-right ms-1"></i></button></form>
-{% if analysis %}
-<div class="row g-3">
-  <div class="col-lg-4"><div class="surface p-4 h-100 text-center"><span class="eyebrow">Readiness score</span><div class="chart-wrap mt-2" style="height:220px"><canvas data-chart='{{ {"type":"doughnut","labels":["Available","Missing"],"values":[analysis.readiness,100-analysis.readiness],"colors":["#2269d4","#e8eef5"]}|tojson }}'></canvas></div><div class="stat-value">{{ analysis.readiness }}<small class="fs-5">%</small></div><p class="text-secondary small mt-2 mb-0">{{ analysis.available|length }} of {{ analysis.required|length }} required skills available</p></div></div>
-  <div class="col-lg-8"><div class="surface p-4 h-100"><h2 class="section-title">Required skills · {{ role.title }}</h2><div class="chart-wrap mt-3"><canvas data-chart='{{ {"type":"bar","labels":analysis.required|map(attribute="name")|list,"values":comparison_values,"colors":"#43a89a"}|tojson }}'></canvas></div><p class="small text-secondary mt-2 mb-0">Bars show skills already represented in your profile.</p></div></div>
-  <div class="col-md-6"><div class="surface p-4 h-100"><h2 class="section-title"><i class="bi bi-check-circle-fill text-success me-2"></i>Available skills</h2>{% if analysis.available %}{% for skill in analysis.available %}<span class="skill-chip">{{ skill.name }} · {{ analysis.proficiency_by_name[skill.name|lower] }}</span>{% endfor %}{% else %}<p class="text-secondary mb-0">Add skills to your profile to see matches.</p>{% endif %}</div></div>
-  <div class="col-md-6"><div class="surface p-4 h-100"><h2 class="section-title"><i class="bi bi-arrow-up-right-circle-fill text-primary me-2"></i>Skills to build</h2>{% if analysis.missing %}{% for skill in analysis.missing %}<span class="skill-chip">{{ skill.name }}</span>{% endfor %}{% else %}<p class="text-success mb-0">You have all required skills in your profile.</p>{% endif %}</div></div>
-  <div class="col-12"><div class="surface p-4"><div class="d-flex justify-content-between align-items-center"><div><span class="eyebrow">Recommended next steps</span><h2 class="section-title mt-2">What to learn for {{ role.title }}</h2></div><a href="{{ url_for('student.courses') }}" class="small fw-bold">All courses <i class="bi bi-arrow-up-right"></i></a></div><div class="row g-3 mt-1">{% for skill in analysis.missing %}{% set skill_courses = recommendations_by_skill.get(skill.id, []) %}<div class="col-md-6 col-xl-4"><article class="opportunity-card h-100"><span class="badge-soft">Required for {{ role.title }}</span><h3 class="h5 fw-bold mt-3">Learn {{ skill.name }}</h3>{% if skill_courses %}{% for course in skill_courses %}<div class="border-top pt-3 mt-3"><div class="fw-bold">{{ course.title }}</div><p class="small text-secondary mt-2">{{ course.description }}</p><a href="{{ course.url }}" target="_blank" rel="noopener noreferrer" class="small fw-bold">Start resource <i class="bi bi-box-arrow-up-right"></i></a></div>{% endfor %}{% else %}<p class="small text-secondary">This skill is required for your selected role. Ask your placement team to add a learning resource.</p>{% endif %}</article></div>{% else %}<div class="col-12"><p class="text-success mb-0"><i class="bi bi-check-circle me-2"></i>All required skills are in your profile. Keep practicing and explore advanced resources.</p></div>{% endfor %}</div></div></div>
+<div class="d-flex flex-wrap justify-content-between align-items-end gap-3 mb-4">
+  <div><span class="eyebrow">Career readiness</span><h1 class="page-heading mt-2 mb-1">My role comparison</h1><p class="page-subtitle mb-0">See how your current skills line up with a career goal.</p></div>
+  <a class="btn btn-outline-primary" href="{{ url_for('student.skills') }}"><i class="bi bi-lightning me-1"></i>Manage skills</a>
 </div>
-{% else %}<div class="surface empty-state"><i class="bi bi-bullseye"></i><p class="mt-2 mb-0">Select a career goal to run your analysis.</p></div>{% endif %}
+<form class="role-picker surface p-3 mb-4 d-flex flex-wrap gap-3 align-items-end" method="post">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <div class="flex-grow-1"><label class="form-label" for="role_id">Career goal</label><select id="role_id" name="role_id" class="form-select" required><option value="">Select a role</option>{% for item in roles %}<option value="{{ item.id }}" {{ 'selected' if role and role.id == item.id }}>{{ item.title }}</option>{% endfor %}</select></div>
+  <button class="btn btn-primary" type="submit"><i class="bi bi-stars me-1"></i>Analyze my skills</button>
+</form>
+{% if analysis %}
+<div class="role-analysis-banner surface mb-4">
+  <div><span class="eyebrow">Your selected career path</span><h2 class="section-title mt-2 mb-1">{{ role.title }}</h2><p class="text-secondary mb-0">{{ analysis.available|length }} of {{ analysis.required|length }} required skills are represented in your profile.</p></div>
+  <div class="role-analysis-banner__score"><strong>{{ analysis.readiness }}<small>%</small></strong><span>Skill readiness</span></div>
+</div>
+<div class="row g-3 mb-4">
+  <div class="col-lg-5"><section class="surface p-4 h-100"><div><span class="eyebrow">Readiness score</span><h2 class="section-title mt-2">Your skill match</h2></div><div class="role-score-chart"><div class="chart-wrap" style="height:230px"><canvas data-chart='{{ {"type":"doughnut","labels":["Available","To build"],"values":[analysis.readiness,100-analysis.readiness],"colors":["#2269d4","#e8eef5"]}|tojson }}'></canvas></div><div class="role-score-chart__center"><strong>{{ analysis.readiness }}%</strong><span>matched</span></div></div><div class="readiness-legend"><span><i class="legend-dot legend-dot--blue"></i>Available · {{ analysis.available|length }}</span><span><i class="legend-dot legend-dot--light"></i>To build · {{ analysis.missing|length }}</span></div></section></div>
+  <div class="col-lg-7"><section class="surface p-4 h-100"><div class="d-flex justify-content-between align-items-start gap-2"><div><span class="eyebrow">Role requirements</span><h2 class="section-title mt-2">Competency comparison</h2></div><span class="badge-soft">{{ analysis.required|length }} skills</span></div>
+    {% if analysis.required %}
+    <div class="role-competency-list">
+      {% for skill in analysis.required %}
+        {% set proficiency = analysis.proficiency_by_name.get(skill.name|lower) %}
+        <div class="role-competency-row">
+          <div class="role-competency-row__name"><span class="competency-symbol {{ 'competency-symbol--matched' if proficiency else 'competency-symbol--missing' }}"><i class="bi {{ 'bi-check2' if proficiency else 'bi-plus' }}"></i></span><strong>{{ skill.name }}</strong></div>
+          <span class="small text-secondary">{{ proficiency if proficiency else 'Not added' }}</span>
+          <span class="role-match-label {{ 'role-match-label--matched' if proficiency else 'role-match-label--missing' }}">{{ 'In profile' if proficiency else 'To build' }}</span>
+        </div>
+      {% endfor %}
+    </div>
+    {% else %}<div class="empty-state">This career role has no required skills in the catalog yet.</div>{% endif %}
+  </section></div>
+</div>
+<section class="surface p-4">
+  <div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-3"><div><span class="eyebrow">Recommended next steps</span><h2 class="section-title mt-2 mb-0">What to learn for {{ role.title }}</h2></div><a href="{{ url_for('student.courses') }}" class="small fw-bold">Open learning plan <i class="bi bi-arrow-up-right"></i></a></div>
+  <div class="row g-3">
+    {% for skill in analysis.missing %}
+      {% set skill_courses = recommendations_by_skill.get(skill.id, []) %}
+      <div class="col-md-6 col-xl-4"><article class="next-skill-card h-100"><span class="next-skill-card__icon"><i class="bi bi-lightning-charge"></i></span><span class="badge-soft">Required for {{ role.title }}</span><h3 class="h6 fw-bold mt-3">Learn {{ skill.name }}</h3>
+        {% if skill_courses %}{% for course in skill_courses %}<div class="next-course"><div class="fw-bold">{{ course.title }}</div><p class="small text-secondary mt-2 mb-2">{{ course.description }}</p><a href="{{ course.url }}" target="_blank" rel="noopener noreferrer" class="small fw-bold">Start resource <i class="bi bi-box-arrow-up-right"></i></a></div>{% endfor %}
+        {% else %}<p class="small text-secondary mb-0">This skill is required for your selected role. Ask your placement team to add a learning resource.</p>{% endif %}
+      </article></div>
+    {% else %}<div class="col-12"><div class="success-note"><i class="bi bi-check-circle-fill"></i><div><strong>All required skills are in your profile.</strong><p class="small mb-0">Keep practicing and explore advanced resources for {{ role.title }}.</p></div></div></div>{% endfor %}
+  </div>
+</section>
+{% else %}
+<div class="surface empty-state"><i class="bi bi-bullseye"></i><p class="mt-2 mb-2">Select a career goal to compare your skills with the role requirements.</p><a class="btn btn-sm btn-outline-primary" href="{{ url_for('student.skills') }}">Add your skills</a></div>
+{% endif %}
 {% endblock %}

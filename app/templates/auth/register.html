@@ -1,7 +1,43 @@
 {% extends 'base.html' %}
 {% block title %}Create student account | Pathway{% endblock %}
 {% block content %}
-<div class="container py-4"><div class="auth-panel surface" style="max-width:740px"><span class="eyebrow">Student registration</span><h1 class="auth-title mt-2">Start with your profile.</h1><p class="text-secondary">Your details help personalize role readiness and opportunity matching.</p>
-<form method="post" class="row g-3 mt-2"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}">{% for name,label,type in [('full_name','Full name','text'),('username','Username','text'),('email','Email address','email'),('mobile','Mobile number','tel'),('college_name','College name','text'),('degree','Degree','text'),('department','Department','text'),('graduation_year','Graduation year','number'),('password','Password (8+ characters)','password')] %}<div class="col-md-6"><label class="form-label" for="{{ name }}">{{ label }}</label><input class="form-control" id="{{ name }}" name="{{ name }}" type="{{ type }}" {% if name == 'graduation_year' %}min="2000" max="2100"{% endif %} {% if name == 'password' %}minlength="8" autocomplete="new-password"{% endif %} required></div>{% endfor %}<div class="col-12"><button class="btn btn-primary w-100 py-2" type="submit">Create account <i class="bi bi-arrow-right ms-1"></i></button></div><div class="col-12 small text-secondary">Already registered? <a href="{{ url_for('auth.login') }}">Student sign in</a></div><div class="col-12"><a class="small fw-bold" href="{{ url_for('auth.admin_login') }}"><i class="bi bi-shield-lock me-1"></i>Placement team / admin sign in</a></div></form>
-</div></div>
+<div class="auth-page container">
+  <div class="auth-shell auth-shell--register">
+    <aside class="auth-showcase">
+      <a class="auth-showcase__brand" href="{{ url_for('main.index') }}"><span class="brand-mark"><i class="bi bi-compass-fill"></i></span>pathway<span class="brand-dot">.</span></a>
+      <div class="auth-showcase__content">
+        <span class="auth-showcase__tag"><i class="bi bi-person-plus me-2"></i>Student registration</span>
+        <h1>Build your profile. Find your direction.</h1>
+        <p>One account brings your skills, learning plan, and placement opportunities together.</p>
+        <div class="auth-benefits">
+          <div><span><i class="bi bi-check2"></i></span><p><strong>See your skill gaps</strong><small>Compare your skills with career roles.</small></p></div>
+          <div><span><i class="bi bi-check2"></i></span><p><strong>Find your next step</strong><small>Explore learning resources and openings.</small></p></div>
+          <div><span><i class="bi bi-check2"></i></span><p><strong>Stay organized</strong><small>Track applications and updates.</small></p></div>
+        </div>
+      </div>
+      <div class="auth-showcase__footer"><i class="bi bi-shield-check me-2"></i>Your career workspace starts with a few details</div>
+      <span class="auth-orbit auth-orbit--one"></span><span class="auth-orbit auth-orbit--two"></span>
+    </aside>
+    <section class="auth-form-panel auth-form-panel--register">
+      <div class="auth-form-panel__heading">
+        <span class="eyebrow">Create your account</span>
+        <h1 class="auth-title mt-2">Let’s get you started.</h1>
+        <p class="text-secondary">Add your details to personalize your student workspace.</p>
+      </div>
+      <form method="post" class="row g-3 auth-form">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        {% for name,label,type in [('full_name','Full name','text'),('username','Username','text'),('email','Email address','email'),('mobile','Mobile number','tel'),('college_name','College name','text'),('degree','Degree','text'),('department','Department','text'),('graduation_year','Graduation year','number'),('password','Password (8+ characters)','password')] %}
+        <div class="{{ 'col-12' if name == 'password' else 'col-md-6' }}">
+          <label class="form-label" for="{{ name }}">{{ label }}</label>
+          <input class="form-control" id="{{ name }}" name="{{ name }}" type="{{ type }}" {% if name == 'graduation_year' %}min="2000" max="2100"{% endif %} {% if name == 'password' %}minlength="8" autocomplete="new-password" placeholder="Choose a secure password"{% elif type == 'email' %}autocomplete="email" placeholder="you@example.com"{% else %}autocomplete="on"{% endif %} required>
+        </div>
+        {% endfor %}
+        <div class="col-12"><button class="btn btn-primary w-100 py-2" type="submit">Create student account <i class="bi bi-arrow-right ms-1"></i></button></div>
+      </form>
+      <div class="auth-switch">Already registered? <a class="fw-bold" href="{{ url_for('auth.login', next=request.args.get('next')) }}">Sign in instead</a></div>
+      <a class="auth-admin-link" href="{{ url_for('auth.admin_login') }}"><i class="bi bi-shield-lock me-2"></i>Placement team / admin sign in <i class="bi bi-arrow-up-right ms-auto"></i></a>
+      <a class="auth-help-link" href="{{ url_for('main.project_assistant') }}"><i class="bi bi-chat-dots me-1"></i>Questions? Ask the Pathway guide</a>
+    </section>
+  </div>
+</div>
 {% endblock %}

@@ -1,3 +1,106 @@
 {% extends 'admin/layout.html' %}
-{% block title %}Admin overview | Pathway{% endblock %}
-{% block workspace %}<div class="mb-4"><span class="eyebrow">Placement operations</span><h1 class="page-heading mt-2">Admin overview</h1><p class="page-subtitle">A current view of your student pipeline and opportunity catalog.</p></div><div class="row g-3 mb-4">{% for label,value,icon in [('Students',student_count,'bi-people'),('Jobs',job_count,'bi-briefcase'),('Internships',internship_count,'bi-lightning-charge'),('Applications',application_count,'bi-send'),('Selected',selected_count,'bi-trophy')] %}<div class="col-6 col-xl"><div class="stat-card"><span class="stat-icon"><i class="bi {{ icon }}"></i></span><div class="stat-label mt-3">{{ label }}</div><div class="stat-value">{{ value }}</div></div></div>{% endfor %}</div><div class="row g-3"><div class="col-lg-8"><div class="surface p-4"><div class="d-flex justify-content-between align-items-center mb-3"><div><span class="eyebrow">Latest activity</span><h2 class="section-title mt-2">Recent applications</h2></div><a class="small fw-bold" href="{{ url_for('admin.applications') }}">Review all</a></div>{% if recent %}<div class="table-responsive"><table class="table align-middle"><thead><tr><th>Student</th><th>Opportunity</th><th>Applied</th><th>Status</th></tr></thead><tbody>{% for item in recent %}<tr><td class="fw-bold">{{ item.student.full_name }}</td><td>{{ item.opportunity_title }}<div class="small text-secondary">{{ item.company_name }}</div></td><td>{{ item.applied_at.strftime('%d %b') }}</td><td><span class="badge-soft">{{ item.status }}</span></td></tr>{% endfor %}</tbody></table></div>{% else %}<div class="empty-state">Student applications will appear here.</div>{% endif %}</div></div><div class="col-lg-4"><div class="surface p-4 h-100"><span class="eyebrow">Placement pulse</span><h2 class="section-title mt-2">{{ placement_rate }}% selected</h2><p class="small text-secondary">{{ selected_count }} of {{ student_count }} registered students have a selected application.</p><div class="progress mt-4"><div class="progress-bar" style="width:{{ placement_rate }}%"></div></div><a class="btn btn-outline-primary btn-sm mt-4" href="{{ url_for('admin.reports') }}">Open placement reports <i class="bi bi-arrow-right ms-1"></i></a><hr class="my-4"><div class="small fw-bold mb-2">Catalog shortcuts</div><div class="d-flex flex-wrap gap-2">{% for kind,label in [('jobs','Add a job'),('internships','Add internship'),('roles','Manage roles')] %}<a class="btn btn-sm btn-light" href="{{ url_for('admin.manage', kind=kind) }}">{{ label }} <i class="bi bi-arrow-up-right"></i></a>{% endfor %}</div></div></div></div>{% endblock %}
+{% block title %}Placement command center | Pathway{% endblock %}
+{% block workspace %}
+<div class="workspace-heading d-flex flex-wrap justify-content-between align-items-end gap-3 mb-4">
+  <div>
+    <span class="eyebrow">Placement operations</span>
+    <h1 class="page-heading mt-2 mb-1">Placement command center</h1>
+    <p class="page-subtitle mb-0">A live overview of student outcomes, applications, and opportunities.</p>
+  </div>
+  <a class="btn btn-primary" href="{{ url_for('admin.reports') }}"><i class="bi bi-bar-chart-line me-2"></i>View reports</a>
+</div>
+
+<section class="admin-placement-banner surface mb-4">
+  <div class="admin-placement-banner__copy">
+    <span class="eyebrow">Placement status</span>
+    <h2 class="section-title mt-2 mb-1">{{ placement_rate }}% student placement rate</h2>
+    <p class="text-secondary mb-0">{{ selected_count }} of {{ student_count }} students have at least one selected application.</p>
+  </div>
+  <div class="admin-placement-banner__metric">
+    <span>{{ placement_rate }}%</span>
+    <div class="progress mt-2"><div class="progress-bar" style="width:{{ placement_rate }}%"></div></div>
+    <small class="text-secondary">Selected students</small>
+  </div>
+</section>
+
+<div class="row g-3 mb-4">
+  {% for label,value,icon,caption in [
+    ('Students',student_count,'bi-people','Registered profiles'),
+    ('Applications',application_count,'bi-send','Across all openings'),
+    ('Job listings',job_count,'bi-briefcase','In the opportunity catalog'),
+    ('Internships',internship_count,'bi-lightning-charge','Available to students'),
+    ('Selected',selected_count,'bi-trophy','Students with an offer')
+  ] %}
+  <div class="col-6 col-xl">
+    <article class="stat-card admin-stat-card h-100">
+      <div class="d-flex justify-content-between align-items-start"><span class="stat-icon"><i class="bi {{ icon }}"></i></span><i class="bi bi-arrow-up-right admin-stat-card__arrow"></i></div>
+      <div class="stat-label mt-3">{{ label }}</div>
+      <div class="stat-value">{{ value }}</div>
+      <div class="small text-secondary mt-2">{{ caption }}</div>
+    </article>
+  </div>
+  {% endfor %}
+</div>
+
+<div class="row g-3 mb-4">
+  <div class="col-lg-7">
+    <section class="surface p-4 h-100">
+      <div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-4">
+        <div><span class="eyebrow">Application pipeline</span><h2 class="section-title mt-2 mb-0">Status distribution</h2></div>
+        <a class="small fw-bold" href="{{ url_for('admin.applications') }}">Review applications <i class="bi bi-arrow-up-right"></i></a>
+      </div>
+      {% for status in statuses %}
+        {% set count = status_counts.get(status, 0) %}
+        {% set share = (count / application_count * 100)|round|int if application_count else 0 %}
+        <div class="pipeline-row">
+          <div class="d-flex justify-content-between align-items-center gap-3 mb-2">
+            <span class="pipeline-row__label"><span class="pipeline-dot pipeline-dot--{{ loop.index }}"></span>{{ status }}</span>
+            <span class="small fw-bold">{{ count }} <span class="text-secondary fw-normal">· {{ share }}%</span></span>
+          </div>
+          <div class="progress"><div class="progress-bar pipeline-progress--{{ loop.index }}" style="width:{{ share }}%"></div></div>
+        </div>
+      {% endfor %}
+      {% if not application_count %}<p class="small text-secondary mt-3 mb-0">Application status data will appear here as students apply.</p>{% endif %}
+    </section>
+  </div>
+  <div class="col-lg-5">
+    <section class="surface p-4 h-100">
+      <span class="eyebrow">Manage the portal</span>
+      <h2 class="section-title mt-2 mb-3">Quick actions</h2>
+      <div class="admin-action-list">
+        <a href="{{ url_for('admin.students') }}"><span class="admin-action-icon"><i class="bi bi-people"></i></span><span><strong>Student directory</strong><small>Review student profiles</small></span><i class="bi bi-arrow-up-right ms-auto"></i></a>
+        <a href="{{ url_for('admin.manage', kind='jobs') }}"><span class="admin-action-icon"><i class="bi bi-briefcase"></i></span><span><strong>Manage opportunities</strong><small>Add or update job listings</small></span><i class="bi bi-arrow-up-right ms-auto"></i></a>
+        <a href="{{ url_for('admin.manage', kind='courses') }}"><span class="admin-action-icon"><i class="bi bi-journal-bookmark"></i></span><span><strong>Learning catalog</strong><small>Maintain courses and resources</small></span><i class="bi bi-arrow-up-right ms-auto"></i></a>
+        <a href="{{ url_for('admin.reports') }}"><span class="admin-action-icon"><i class="bi bi-graph-up"></i></span><span><strong>Placement reports</strong><small>Explore portal analytics</small></span><i class="bi bi-arrow-up-right ms-auto"></i></a>
+      </div>
+    </section>
+  </div>
+</div>
+
+<section class="surface p-4">
+  <div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-3">
+    <div><span class="eyebrow">Latest activity</span><h2 class="section-title mt-2 mb-0">Recent applications</h2></div>
+    <a class="btn btn-sm btn-outline-primary" href="{{ url_for('admin.applications') }}">View all applications</a>
+  </div>
+  {% if recent %}
+    <div class="table-responsive">
+      <table class="table align-middle mb-0">
+        <thead><tr><th>Student</th><th>Opportunity</th><th>Company</th><th>Applied</th><th>Status</th></tr></thead>
+        <tbody>
+          {% for item in recent %}
+          <tr>
+            <td class="fw-bold">{{ item.student.full_name }}</td>
+            <td>{{ item.opportunity_title }}</td>
+            <td>{{ item.company_name }}</td>
+            <td>{{ item.applied_at.strftime('%d %b %Y') }}</td>
+            <td><span class="badge-soft">{{ item.status }}</span></td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    <div class="empty-state"><i class="bi bi-inbox"></i><p class="mt-2 mb-0">Student applications will appear here.</p></div>
+  {% endif %}
+</section>
+{% endblock %}

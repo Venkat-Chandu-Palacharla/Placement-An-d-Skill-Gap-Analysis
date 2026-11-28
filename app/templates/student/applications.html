@@ -1,3 +1,46 @@
 {% extends 'student/layout.html' %}
 {% block title %}Applications | Pathway{% endblock %}
-{% block workspace %}<div class="d-flex flex-wrap justify-content-between align-items-end gap-3 mb-4"><div><span class="eyebrow">Keep your search organized</span><h1 class="page-heading mt-2">My applications</h1><p class="page-subtitle mb-0">Review each application and its latest update from the placement team.</p></div><a class="btn btn-primary" href="{{ url_for('student.opportunities') }}">Find opportunities <i class="bi bi-arrow-right ms-1"></i></a></div><div class="surface p-3 p-lg-4">{% if applications %}<div class="table-responsive"><table class="table align-middle"><thead><tr><th>Opportunity</th><th>Type</th><th>Company</th><th>Applied</th><th>Status</th></tr></thead><tbody>{% for item in applications %}<tr><td class="fw-bold">{{ item.opportunity_title }}</td><td>{{ 'Job' if item.job_id else 'Internship' }}</td><td>{{ item.company_name }}</td><td>{{ item.applied_at.strftime('%d %b %Y') }}</td><td><span class="badge-soft {{ 'badge-green' if item.status == 'Selected' else 'badge-red' if item.status == 'Rejected' else '' }}">{{ item.status }}</span></td></tr>{% endfor %}</tbody></table></div>{% else %}<div class="empty-state"><i class="bi bi-kanban"></i><p class="mt-2 mb-3">Your applications will appear here after you apply.</p><a class="btn btn-primary btn-sm" href="{{ url_for('student.opportunities') }}">Browse opportunities</a></div>{% endif %}</div>{% endblock %}
+{% block workspace %}
+{% set interview_count = applications|selectattr('status', 'equalto', 'Interview Scheduled')|list|length %}
+{% set selected_count = applications|selectattr('status', 'equalto', 'Selected')|list|length %}
+{% set review_count = applications|selectattr('status', 'equalto', 'Under Review')|list|length + applications|selectattr('status', 'equalto', 'Shortlisted')|list|length %}
+<div class="d-flex flex-wrap justify-content-between align-items-end gap-3 mb-4">
+  <div><span class="eyebrow">Keep your search organized</span><h1 class="page-heading mt-2 mb-1">Application tracker</h1><p class="page-subtitle mb-0">Follow every role you applied to and the latest placement-team update.</p></div>
+  <a class="btn btn-primary" href="{{ url_for('student.opportunities') }}"><i class="bi bi-search me-1"></i>Find opportunities</a>
+</div>
+<div class="row g-3 mb-4">
+  {% for label,value,icon,style in [('Total applications',applications|length,'bi-send','blue'),('In review',review_count,'bi-hourglass-split','amber'),('Interviews',interview_count,'bi-calendar-event','teal'),('Selected',selected_count,'bi-trophy','green')] %}
+  <div class="col-6 col-xl-3"><article class="application-stat surface"><span class="application-stat__icon application-stat__icon--{{ style }}"><i class="bi {{ icon }}"></i></span><div><div class="stat-label">{{ label }}</div><strong>{{ value }}</strong></div></article></div>
+  {% endfor %}
+</div>
+<section class="surface p-4">
+  <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3"><div><span class="eyebrow">Your activity</span><h2 class="section-title mt-2 mb-0">Recent applications</h2></div><span class="small text-secondary">{{ applications|length }} tracked</span></div>
+  {% if applications %}
+    <div class="application-list">
+      {% for item in applications %}
+      {% set current_step = statuses.index(item.status) if item.status in statuses else 0 %}
+      {% set is_rejected = item.status == 'Rejected' %}
+      <article class="application-card">
+        <div class="application-card__main">
+          <span class="application-company-mark">{{ item.company_name[:1] }}</span>
+          <div class="application-card__details"><div class="d-flex flex-wrap align-items-center gap-2"><h3 class="h6 fw-bold mb-0">{{ item.opportunity_title }}</h3><span class="application-type">{{ 'Job' if item.job_id else 'Internship' }}</span></div><div class="small text-secondary mt-1">{{ item.company_name }} <span class="mx-1">·</span> Applied {{ item.applied_at.strftime('%d %b %Y') }}</div></div>
+          <span class="application-status {{ 'application-status--success' if item.status == 'Selected' else 'application-status--danger' if is_rejected else 'application-status--progress' }}"><i class="bi {{ 'bi-check-circle-fill' if item.status == 'Selected' else 'bi-x-circle-fill' if is_rejected else 'bi-clock-history' }}"></i>{{ item.status }}</span>
+        </div>
+        {% if not is_rejected %}
+        <div class="application-steps" aria-label="Application progress">
+          {% for status in statuses[:5] %}
+            {% set step_index = loop.index0 %}
+            <div class="application-step {{ 'is-complete' if step_index <= current_step else '' }} {{ 'is-current' if step_index == current_step else '' }}"><span></span><small>{{ status }}</small></div>
+          {% endfor %}
+        </div>
+        {% else %}
+        <div class="application-rejected-note"><i class="bi bi-info-circle me-1"></i>This application is closed. You can continue exploring other opportunities.</div>
+        {% endif %}
+      </article>
+      {% endfor %}
+    </div>
+  {% else %}
+    <div class="empty-state"><i class="bi bi-kanban"></i><p class="mt-2 mb-3">Your applications will appear here after you apply.</p><a class="btn btn-primary btn-sm" href="{{ url_for('student.opportunities') }}">Browse opportunities</a></div>
+  {% endif %}
+</section>
+{% endblock %}

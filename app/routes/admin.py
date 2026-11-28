@@ -2,7 +2,7 @@ from datetime import datetime
 
 import pandas as pd
 from flask import Blueprint, abort, current_app, flash, redirect, render_template, request, send_from_directory, url_for
-from sqlalchemy import or_
+from sqlalchemy import func, or_
 from sqlalchemy.exc import IntegrityError
 
 from app.constants import APPLICATION_STATUSES
@@ -22,11 +22,17 @@ def _date_field(name):
 def dashboard():
     selected = db.session.query(Application.student_id).filter_by(status="Selected").distinct().count()
     total = Student.query.count()
+    status_counts = dict(
+        db.session.query(Application.status, func.count(Application.id))
+        .group_by(Application.status)
+        .all()
+    )
     return render_template(
         "admin/dashboard.html", student_count=total, job_count=Job.query.count(),
         internship_count=Internship.query.count(), application_count=Application.query.count(),
         selected_count=selected, placement_rate=round(selected / total * 100) if total else 0,
         recent=Application.query.order_by(Application.applied_at.desc()).limit(8).all(),
+        status_counts=status_counts, statuses=APPLICATION_STATUSES,
     )
 
 

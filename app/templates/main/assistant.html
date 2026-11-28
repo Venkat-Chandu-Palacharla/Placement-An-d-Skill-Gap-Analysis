@@ -1,0 +1,59 @@
+{% extends 'base.html' %}
+{% block title %}Pathway assistant{% endblock %}
+{% block content %}
+<div class="container-fluid pathway-chat-page">
+  <div class="pathway-chat-layout">
+    <aside class="pathway-chat-sidebar" aria-label="Pathway assistant menu">
+      <a class="pathway-chat-brand" href="{{ url_for('main.index') }}"><span class="pathway-chat-brand__icon"><i class="bi bi-compass"></i></span><span>Pathway</span></a>
+      <button type="button" class="pathway-chat-new" data-chat-clear><i class="bi bi-plus-lg"></i>New chat</button>
+      <div class="pathway-chat-sidebar__label">Explore Pathway</div>
+      <a class="pathway-chat-sidebar__link" href="{{ url_for('auth.register') }}"><i class="bi bi-person-plus"></i>Create account</a>
+      <a class="pathway-chat-sidebar__link" href="{{ url_for('auth.login') }}"><i class="bi bi-box-arrow-in-right"></i>Student sign in</a>
+      <a class="pathway-chat-sidebar__link" href="{{ url_for('main.opportunities') }}"><i class="bi bi-briefcase"></i>Jobs &amp; internships</a>
+      <div class="pathway-chat-sidebar__note"><i class="bi bi-info-circle"></i><span>This assistant answers questions about the Pathway placement portal.</span></div>
+      <div class="pathway-chat-sidebar__footer">
+        <span class="pathway-chat-status-dot"></span>
+        {{ 'AI answers enabled' if assistant_ai_enabled else 'Project help is ready' }}
+      </div>
+    </aside>
+
+    <section class="career-chat pathway-chat-workspace" data-career-chat data-endpoint="{{ url_for('main.project_assistant_message') }}" data-csrf="{{ csrf_token() }}" data-chat-welcome="Hi! I’m the Pathway guide. Ask me how to create an account, sign in, or use the project." data-chat-response-status="Pathway project help · This conversation is not saved." data-ai-enabled="{{ 'true' if assistant_ai_enabled else 'false' }}">
+      <header class="pathway-chat-topbar">
+        <div><span class="eyebrow">Pathway project guide</span><h1>Assistant</h1></div>
+        <div class="d-flex align-items-center gap-2">
+          <button type="button" class="pathway-chat-mobile-new" data-chat-clear><i class="bi bi-plus-lg"></i>New chat</button>
+          <span class="pathway-chat-mode"><i class="bi bi-stars"></i>{{ 'AI powered' if assistant_ai_enabled else 'Project guide' }}</span>
+        </div>
+      </header>
+
+      <div class="career-chat__conversation">
+        <div class="career-chat__welcome" data-chat-welcome-panel>
+          <span class="career-chat__welcome-icon"><i class="bi bi-chat-square-text"></i></span>
+          <h2>How can I help with Pathway?</h2>
+          <p>Ask about creating an account, signing in, skill gaps, courses, jobs, or how the portal works.</p>
+          <div class="career-chat__suggestions" data-chat-suggestions>
+            <button type="button" class="career-chat__suggestion" data-chat-prompt="How do I create a student account?"><i class="bi bi-person-plus"></i><span><strong>Create an account</strong><small>Get started with Pathway</small></span><i class="bi bi-arrow-up-right"></i></button>
+            <button type="button" class="career-chat__suggestion" data-chat-prompt="How do I log in?"><i class="bi bi-box-arrow-in-right"></i><span><strong>Sign in</strong><small>Access your student dashboard</small></span><i class="bi bi-arrow-up-right"></i></button>
+            <button type="button" class="career-chat__suggestion" data-chat-prompt="What is this project used for?"><i class="bi bi-compass"></i><span><strong>Explore Pathway</strong><small>Learn what the project does</small></span><i class="bi bi-arrow-up-right"></i></button>
+            <button type="button" class="career-chat__suggestion" data-chat-prompt="How does the skill-gap analysis work?"><i class="bi bi-graph-up-arrow"></i><span><strong>Understand skill gaps</strong><small>See how career readiness works</small></span><i class="bi bi-arrow-up-right"></i></button>
+          </div>
+        </div>
+        <div class="career-chat__messages" data-chat-messages role="log" aria-live="polite" aria-label="Chat messages">
+          <div class="career-chat__message career-chat__message--assistant"><strong>Pathway assistant</strong><div>Hi! I’m the Pathway guide. Ask me how to create an account, sign in, or use the project.</div></div>
+        </div>
+      </div>
+
+      <form class="career-chat__composer" data-chat-form>
+        <label class="visually-hidden" for="project-guide-input">Your message</label>
+        <textarea class="form-control" id="project-guide-input" name="message" rows="1" maxlength="1500" placeholder="Message the Pathway assistant..." required></textarea>
+        <button class="career-chat__send" type="submit" data-chat-send aria-label="Send message"><i class="bi bi-arrow-up"></i></button>
+      </form>
+      <div class="career-chat__footer">
+        <span data-chat-status role="status">Ask about account setup, resumes, skills, courses, jobs, or applications.</span>
+        <span>Enter to send · Shift+Enter for a new line</span>
+      </div>
+      <p class="career-chat__disclaimer"><i class="bi bi-shield-lock"></i>Project guidance only. Chat messages are not saved in the portal.</p>
+    </section>
+  </div>
+</div>
+{% endblock %}

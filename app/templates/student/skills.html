@@ -1,3 +1,46 @@
 {% extends 'student/layout.html' %}
 {% block title %}My skills | Pathway{% endblock %}
-{% block workspace %}<div class="mb-4"><span class="eyebrow">Skills inventory</span><h1 class="page-heading mt-2">My technical skills</h1><p class="page-subtitle">Record what you know today. Skill gaps and opportunity matches update from this list.</p></div><div class="row g-3"><div class="col-lg-5"><form method="post" action="{{ url_for('student.add_skill') }}" class="surface p-4"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><h2 class="section-title mb-3">Add a skill</h2><div class="mb-3"><label class="form-label" for="skill_id">Skill</label><select class="form-select" id="skill_id" name="skill_id" required><option value="">Choose a skill</option>{% for skill in available %}<option value="{{ skill.id }}">{{ skill.name }}</option>{% endfor %}</select></div><div class="mb-3"><label class="form-label" for="proficiency">Proficiency</label><select class="form-select" id="proficiency" name="proficiency"><option>Beginner</option><option>Intermediate</option><option>Advanced</option></select></div><button class="btn btn-primary" type="submit" {{ 'disabled' if not available }}>Add to profile <i class="bi bi-plus-lg ms-1"></i></button></form></div><div class="col-lg-7"><div class="surface p-4"><div class="d-flex justify-content-between align-items-center mb-3"><h2 class="section-title mb-0">Skills in your profile</h2><span class="badge-soft">{{ links|length }} total</span></div>{% if links %}<div class="table-responsive"><table class="table align-middle"><thead><tr><th>Skill</th><th>Proficiency</th><th class="text-end">Action</th></tr></thead><tbody>{% for link in links %}<tr><td class="fw-bold">{{ link.skill.name }}<div class="small text-secondary">{{ link.skill.category }}</div></td><td><form method="post" action="{{ url_for('student.update_skill', link_id=link.id) }}" class="d-flex gap-2"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><select name="proficiency" class="form-select form-select-sm">{% for level in ['Beginner','Intermediate','Advanced'] %}<option {{ 'selected' if level == link.proficiency }}>{{ level }}</option>{% endfor %}</select><button class="btn btn-sm btn-outline-primary" title="Save proficiency" aria-label="Save proficiency"><i class="bi bi-check2"></i></button></form></td><td class="text-end"><form method="post" action="{{ url_for('student.delete_skill', link_id=link.id) }}" data-confirm="Remove {{ link.skill.name }} from your profile?"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="btn btn-sm btn-outline-danger" title="Remove skill" aria-label="Remove skill"><i class="bi bi-trash3"></i></button></form></td></tr>{% endfor %}</tbody></table></div>{% else %}<div class="empty-state"><i class="bi bi-lightning"></i><p class="mt-2 mb-0">No skills added yet. Choose one to get started.</p></div>{% endif %}</div></div></div>{% endblock %}
+{% block workspace %}
+<div class="d-flex flex-wrap justify-content-between align-items-end gap-3 mb-4">
+  <div><span class="eyebrow">Skills inventory</span><h1 class="page-heading mt-2 mb-1">Skill competency</h1><p class="page-subtitle mb-0">Track your strengths and keep your career profile up to date.</p></div>
+  <a class="btn btn-primary" href="{{ url_for('student.skill_gap') }}"><i class="bi bi-bullseye me-1"></i>Compare with a role</a>
+</div>
+{% set beginner_count = links|selectattr('proficiency', 'equalto', 'Beginner')|list|length %}
+{% set intermediate_count = links|selectattr('proficiency', 'equalto', 'Intermediate')|list|length %}
+{% set advanced_count = links|selectattr('proficiency', 'equalto', 'Advanced')|list|length %}
+<div class="row g-3 mb-4">
+  {% for label,value,icon,style in [('Skills in profile',links|length,'bi-lightning','blue'),('Beginner',beginner_count,'bi-seedling','teal'),('Intermediate',intermediate_count,'bi-bar-chart','amber'),('Advanced',advanced_count,'bi-stars','green')] %}
+  <div class="col-6 col-xl-3"><article class="competency-stat surface"><span class="competency-stat__icon competency-stat__icon--{{ style }}"><i class="bi {{ icon }}"></i></span><div><div class="stat-label">{{ label }}</div><div class="competency-stat__value">{{ value }}</div></div></article></div>
+  {% endfor %}
+</div>
+<div class="row g-3">
+  <div class="col-xl-8">
+    <section class="surface p-4">
+      <div class="d-flex justify-content-between align-items-center gap-2 mb-3"><div><span class="eyebrow">Your current profile</span><h2 class="section-title mt-2 mb-0">Skills &amp; proficiency</h2></div><span class="badge-soft">{{ links|length }} total</span></div>
+      {% if links %}
+      <div class="competency-grid">
+        {% for link in links %}
+        {% set level_value = 35 if link.proficiency == 'Beginner' else 68 if link.proficiency == 'Intermediate' else 100 %}
+        <article class="competency-card">
+          <div class="d-flex justify-content-between align-items-start gap-2"><div><span class="competency-card__category">{{ link.skill.category }}</span><h3 class="h6 fw-bold mt-2 mb-0">{{ link.skill.name }}</h3></div><span class="proficiency-badge proficiency-badge--{{ link.proficiency|lower }}">{{ link.proficiency }}</span></div>
+          <div class="competency-meter mt-3"><span style="width:{{ level_value }}%"></span></div>
+          <div class="d-flex align-items-center justify-content-between mt-3">
+            <form method="post" action="{{ url_for('student.update_skill', link_id=link.id) }}" class="d-flex align-items-center gap-2"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><label class="visually-hidden" for="level-{{ link.id }}">Proficiency for {{ link.skill.name }}</label><select id="level-{{ link.id }}" name="proficiency" class="form-select form-select-sm competency-select">{% for level in ['Beginner','Intermediate','Advanced'] %}<option {{ 'selected' if level == link.proficiency }}>{{ level }}</option>{% endfor %}</select><button class="btn btn-sm btn-outline-primary" title="Save proficiency" aria-label="Save proficiency"><i class="bi bi-check2"></i></button></form>
+            <form method="post" action="{{ url_for('student.delete_skill', link_id=link.id) }}" data-confirm="Remove {{ link.skill.name }} from your profile?"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="btn btn-sm btn-link text-secondary" title="Remove skill" aria-label="Remove {{ link.skill.name }}"><i class="bi bi-trash3"></i></button></form>
+          </div>
+        </article>
+        {% endfor %}
+      </div>
+      {% else %}<div class="empty-state"><i class="bi bi-lightning"></i><p class="mt-2 mb-0">No skills added yet. Choose a skill to get started.</p></div>{% endif %}
+    </section>
+  </div>
+  <div class="col-xl-4">
+    <form method="post" action="{{ url_for('student.add_skill') }}" class="surface p-4 add-skill-panel"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><span class="feature-icon"><i class="bi bi-plus-lg"></i></span><h2 class="section-title mt-3 mb-1">Add a skill</h2><p class="small text-secondary mb-3">Add a catalog skill and choose the level that best reflects your current experience.</p>
+      <div class="mb-3"><label class="form-label" for="skill_id">Skill</label><select class="form-select" id="skill_id" name="skill_id" required><option value="">Choose a skill</option>{% for skill in available %}<option value="{{ skill.id }}">{{ skill.name }} · {{ skill.category }}</option>{% endfor %}</select></div>
+      <div class="mb-3"><label class="form-label" for="proficiency">Proficiency</label><select class="form-select" id="proficiency" name="proficiency"><option>Beginner</option><option>Intermediate</option><option>Advanced</option></select></div>
+      <button class="btn btn-primary w-100" type="submit" {{ 'disabled' if not available }}>Add to profile <i class="bi bi-arrow-right ms-1"></i></button>
+      {% if not available %}<div class="small text-secondary mt-2">All available catalog skills are already in your profile.</div>{% endif %}
+    </form>
+  </div>
+</div>
+{% endblock %}

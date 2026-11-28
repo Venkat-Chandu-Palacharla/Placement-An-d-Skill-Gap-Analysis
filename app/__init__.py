@@ -40,6 +40,9 @@ def create_app(test_config=None):
         SECRET_KEY=secret_key if secret_key else "test-only-secret",
         OPENAI_API_KEY=os.getenv("OPENAI_API_KEY", ""),
         OPENAI_MODEL=os.getenv("OPENAI_MODEL", "gpt-6-luna"),
+        ADZUNA_APP_ID=os.getenv("ADZUNA_APP_ID", ""),
+        ADZUNA_APP_KEY=os.getenv("ADZUNA_APP_KEY", ""),
+        ADZUNA_COUNTRY=os.getenv("ADZUNA_COUNTRY", "in"),
         SQLALCHEMY_DATABASE_URI=database_url,
         SQLALCHEMY_TRACK_MODIFICATIONS=False,
         SESSION_COOKIE_HTTPONLY=True,
@@ -87,6 +90,21 @@ def create_app(test_config=None):
         from sqlalchemy import inspect, text
 
         db.create_all()
+
+        application_columns = {
+            column["name"] for column in inspect(db.engine).get_columns("applications")
+        }
+        with db.engine.begin() as connection:
+            for name, column_type in [
+                ("applicant_name", "VARCHAR(120)"),
+                ("applicant_email", "VARCHAR(120)"),
+                ("applicant_mobile", "VARCHAR(20)"),
+                ("cover_letter", "TEXT"),
+            ]:
+                if name not in application_columns:
+                    connection.execute(text(
+                        f"ALTER TABLE applications ADD COLUMN {name} {column_type}"
+                    ))
         if db.engine.dialect.name == "sqlite":
             profile_columns = {
                 column["name"]

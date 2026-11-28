@@ -1,376 +1,555 @@
-Smart Placement & Internship Portal with Skill-Gap Analysis
-Pathway is a web-based placement and career-preparation portal developed using Python, Flask, MySQL, HTML, CSS, Bootstrap, and JavaScript. It helps students understand their career readiness, identify missing technical skills, discover learning resources, and explore job and internship opportunities.
+# Pathway – Smart Placement & Internship Portal with Skill-Gap Analysis
 
-The application has two main roles: Student and Admin. Students manage their profiles, skills, resumes, courses, and applications. Administrators manage the student directory, career roles, skills, courses, opportunities, and application statuses.
-Table of Contents
-- Project Overview
-- Objectives
-- Main Features
-- Skill-Gap Analysis
-- Technology Stack
-- Application Architecture
-- Project Structure
-- Database Design
-- Installation and Setup
-- Environment Configuration
-- Run the Application
-- Create an Admin Account
-- Run Tests
-- Security Notes
-- Limitations and Future Enhancements
-- Contributing
-Project Overview
-Finding a suitable job or internship can be difficult when students are unsure whether their current skills meet an employer's requirements. This project provides a single platform where students can maintain their career profiles, compare their skills with the requirements of a selected career role, and find areas where they need further learning.
+A web-based placement and internship management platform that helps students evaluate their career readiness, identify missing technical skills, discover learning opportunities, and track job and internship applications.
 
-The Skill-Gap Analysis feature compares the skills recorded in a student's profile with the skills associated with a selected career role. It calculates a readiness percentage and identifies the skills that are still missing. The portal can then recommend courses associated with those missing skills.
+---
 
-The application also includes job and internship listings, skill-overlap matching, application tracking, and an administration area for managing portal data.
-Objectives
-- Provide students with a central place to manage career and educational information.
-- Allow students to record technical skills and proficiency levels.
-- Compare student skills with the requirements of a selected career role.
-- Calculate and display a career-readiness percentage.
-- Identify missing skills and suggest relevant courses.
-- Help students discover jobs and internships.
-- Allow students to submit applications through the portal and track their status.
-- Give administrators tools to manage students, learning resources, opportunities, and applications.
-Main Features
-Student Module
-- Student registration, login, and logout.
-- Student profile management, including education details.
-- Add and manage technical skills with proficiency levels.
-- Select a target career role.
-- Upload and download a resume.
-- Analyze PDF, legacy DOC, and DOCX resumes to add detected catalog skills, fill blank profile details (summary, projects, certifications, and education metrics), and recalculate readiness for the selected career goal. Image-only scanned PDFs require OCR and are not analyzed automatically.
-- View skill-gap analysis and readiness percentage.
-- Identify skills missing for the selected career role.
-- View course recommendations and maintain course progress.
-- Browse and filter job and internship opportunities.
-- View opportunity skill matching.
-- Apply for jobs and internships.
-- Track application status and application history.
-Admin Module
-- Separate administrator login.
-- Create an administrator account through the command line.
-- View the admin dashboard and placement reports.
-- View and manage student records.
-- Create, edit, and delete skills.
-- Create, edit, and delete career roles and their required skills.
-- Create, edit, and delete courses.
-- Create, edit, and delete job listings and internship listings.
-- Review student applications and update their statuses.
-Application Statuses
-The portal defines the following application statuses:
-- Applied
-- Under Review
-- Shortlisted
-- Interview Scheduled
-- Selected
-- Rejected
-Skill-Gap Analysis
-Skill-Gap Analysis helps a student compare their current technical skills with the skills required for a selected career role.
-Formula
-Readiness Percentage =
-(Number of Matched Required Skills / Total Required Skills) * 100
-Example
-Suppose the selected role is Python Developer and it requires these seven skills:
-Required Skill	Student Has the Skill?
-Python	Yes
-SQL	Yes
-HTML	Yes
-CSS	Yes
-Flask	No
-REST API	No
-Git	No
+## 1. Project Overview
 
+**Pathway** is a Smart Placement and Internship Portal developed to connect students with career opportunities and help them prepare for employment.
 
-The student has 4 matching skills out of 7 required skills.
-Readiness = (4 / 7) * 100
-          = 57.14%
-The portal displays the readiness percentage and the missing skills. Relevant courses can help the student work towards improving those missing skills.
-The readiness percentage is a skill-overlap calculation. It should be treated as an indicative measure, not a guarantee of job selection or professional proficiency.
+Students can create profiles, add technical skills, upload resumes, select career roles, and check their skill readiness. The system compares a student's existing skills with the skills required for a selected career role and calculates a readiness percentage.
 
-Technology Stack
-Layer	Technology	Purpose
-Frontend	HTML5, CSS3	Page structure and styling
-UI Framework	Bootstrap 5	Responsive layouts and components
-Browser scripting	JavaScript	Client-side interactions
-Charts	Chart.js	Dashboard and report visualizations
-Backend	Python, Flask	Application routes and server-side logic
-ORM	Flask-SQLAlchemy	Database models and queries
-Database driver	PyMySQL	MySQL connectivity
-Database	MySQL 8.0+	Persistent application data
-Local development database	SQLite	Optional local demonstration
-Data analysis	Pandas	Aggregation for reports
-Forms and security	Flask-WTF	CSRF protection
-Configuration	python-dotenv	Environment variable loading
+Based on the identified skill gaps, the platform can recommend relevant courses. Students can also explore job and internship opportunities and monitor their application progress.
 
+Administrators can manage student records, skills, career roles, courses, job listings, internships, and applications through a separate dashboard.
 
-Application Architecture
-The application follows a Flask application-factory structure and separates routes, database models, services, templates, and static assets.
-User's Browser
-      |
-      v
-HTML / CSS / Bootstrap / JavaScript
-      |
-      v
-Flask Routes (Blueprints)
-      |
-      +----------------------+
-      |                      |
-      v                      v
-Application Services     SQLAlchemy Models
-      |                      |
-      v                      v
-Skill-gap analysis       MySQL Database
-Recommendations          (SQLite for local demo)
-Opportunity matching
-      |
-      v
-Response rendered using Jinja2 templates
-      |
-      v
-User's Browser
-Main Application Areas
-- Routes: Handle public pages, authentication, student actions, and administrator actions.
-- Models: Define database entities and relationships using SQLAlchemy.
-- Services: Contain skill-gap, recommendation, and opportunity-matching logic.
-- Templates: Render the web pages using Jinja2 and Bootstrap.
-- Static files: Store CSS and JavaScript.
-- Database setup: Contains the MySQL schema script.
-Project Structure
+### Main Objectives
+
+- Help students understand their current technical skill levels.
+- Identify missing skills required for selected career roles.
+- Calculate career readiness using skill matching.
+- Recommend courses to improve technical skills.
+- Provide a centralized platform for job and internship opportunities.
+- Simplify placement and application management for administrators.
+
+---
+
+## 2. Key Features
+
+### Student Module
+
+| Feature | Description |
+|---|---|
+| Registration and Login | Secure student account creation and authentication. |
+| Student Dashboard | Displays profile information, opportunities, and progress. |
+| Profile Management | Manage education, college, department, graduation year, and other details. |
+| Skill Management | Add technical skills and specify proficiency levels. |
+| Resume Management | Upload and download supported resume documents. |
+| Career Role Selection | Select a target career role for skill analysis. |
+| Skill-Gap Analysis | Compare existing skills with career-role requirements. |
+| Readiness Percentage | Calculate the percentage of required skills matched. |
+| Course Recommendations | View courses related to missing skills. |
+| Job Opportunities | Browse available job listings. |
+| Internship Opportunities | Explore internship listings. |
+| Application Tracking | Monitor application status and progress. |
+
+### Admin Module
+
+| Feature | Description |
+|---|---|
+| Admin Authentication | Separate administrator login. |
+| Admin Dashboard | View placement-related information and statistics. |
+| Student Management | View and manage student records. |
+| Skills Management | Add and maintain technical skills. |
+| Career Role Management | Manage career roles and required skills. |
+| Course Management | Add, edit, and manage learning resources. |
+| Job Management | Create and manage job listings. |
+| Internship Management | Create and manage internship listings. |
+| Application Management | Review applications and update their statuses. |
+| Reports and Analytics | View placement-related reports and statistics. |
+
+---
+
+## 3. Skill-Gap Analysis
+
+Skill-gap analysis is one of the main features of Pathway.
+
+It compares the technical skills a student possesses with the skills required for a selected career role.
+
+### How It Works
+
+1. The student selects a career role.
+2. The system retrieves the skills required for that role.
+3. The system compares those requirements with the student's skills.
+4. It identifies matched and missing skills.
+5. It calculates the readiness percentage.
+6. It provides relevant course recommendations for skill improvement.
+
+### Readiness Calculation
+
+```python
+readiness_percentage = (
+    matched_skills / total_required_skills
+) * 100
+```
+
+### Example
+
+Suppose a student selects the Python Developer role.
+
+**Required skills:**
+
+- Python
+- SQL
+- HTML
+- CSS
+- Flask
+- REST API
+- Git
+
+**Student's existing skills:**
+
+- Python
+- SQL
+- HTML
+- CSS
+
+**Calculation:**
+
+```text
+Total required skills = 7
+Matched skills = 4
+
+Readiness = (4 / 7) × 100
+
+Readiness = 57.14%
+```
+
+**Result:**
+
+| Category | Result |
+|---|---|
+| Career Role | Python Developer |
+| Required Skills | 7 |
+| Matched Skills | 4 |
+| Missing Skills | 3 |
+| Readiness | 57.14% |
+
+The system identifies Flask, REST API, and Git as missing skills.
+
+*Note: The readiness percentage is an indicative skill-match score. It is not a guarantee of job placement or employment eligibility.*
+
+---
+
+## 4. Technology Stack
+
+| Technology | Purpose |
+|---|---|
+| Python | Main programming language |
+| Flask | Backend web framework |
+| HTML5 | Web page structure |
+| CSS3 | Styling and layout |
+| Bootstrap 5 | Responsive user interface |
+| JavaScript | Frontend interactions |
+| Jinja2 | Dynamic HTML template rendering |
+| MySQL | Main relational database |
+| Flask-SQLAlchemy | Database operations and ORM |
+| PyMySQL | MySQL database connectivity |
+| Pandas | Data processing and reporting |
+| Chart.js | Dashboard charts and visualizations |
+| Flask-WTF | Form handling and CSRF protection |
+| Werkzeug | Password hashing and authentication utilities |
+
+---
+
+## 5. System Architecture
+
+Pathway follows a modular Flask application architecture.
+
+### Architecture Diagram
+
+```text
+             STUDENT / ADMIN
+                    |
+                    v
+             FRONTEND LAYER
+        HTML | CSS | Bootstrap 5
+          JavaScript | Chart.js
+                    |
+                    v
+              FLASK BACKEND
+          Routes and Controllers
+                    |
+          +---------+---------+
+          |         |         |
+          v         v         v
+       Student    Admin    Main Routes
+       Routes     Routes
+          |         |
+          +---------+
+                    |
+                    v
+             SERVICE LAYER
+          Skill-Gap Analysis
+          Course Recommendations
+          Skill Matching
+                    |
+                    v
+             SQLALCHEMY ORM
+                    |
+                    v
+               MYSQL DATABASE
+```
+
+### Architecture Explanation
+
+**Frontend Layer**
+
+Provides the interface through which students and administrators interact with the application.
+
+**Backend Layer**
+
+Flask handles requests, authentication, sessions, application logic, and communication between the frontend and database.
+
+**Service Layer**
+
+Contains reusable business logic for skill-gap analysis, course recommendations, and opportunity matching.
+
+**Database Layer**
+
+MySQL stores student information, skills, career roles, courses, opportunities, and application records.
+
+### Application Request Flow
+
+1. A student or administrator performs an action on the website.
+2. The frontend sends a request to the Flask backend.
+3. Flask processes the request through the appropriate route.
+4. The backend uses SQLAlchemy to retrieve or update database records.
+5. The result is returned to the frontend.
+6. The page displays the updated information.
+
+---
+
+## 6. Database Design
+
+Pathway uses MySQL as its primary database and Flask-SQLAlchemy for database operations.
+
+### Database Tables
+
+| Table | Purpose |
+|---|---|
+| `students` | Stores student account information. |
+| `admins` | Stores administrator account information. |
+| `student_profiles` | Stores student education and profile details. |
+| `skills` | Stores available technical skills. |
+| `student_skills` | Connects students with their skills and proficiency levels. |
+| `career_roles` | Stores available career roles. |
+| `role_skills` | Defines the skills required for each career role. |
+| `courses` | Stores learning resources and course information. |
+| `course_progress` | Tracks student course progress. |
+| `jobs` | Stores job opportunity information. |
+| `internships` | Stores internship opportunity information. |
+| `job_skills` | Connects job listings with required skills. |
+| `internship_skills` | Connects internships with required skills. |
+| `applications` | Stores student job and internship applications. |
+
+### Important Database Relationships
+
+- A student has one profile.
+- A student can have multiple technical skills.
+- A student can submit multiple applications.
+- A career role can require multiple skills.
+- A course can be associated with student progress records.
+- A job or internship can require multiple skills.
+- Students and skills have a many-to-many relationship.
+- Career roles and skills have a many-to-many relationship.
+
+### Database Connection
+
+The application uses Flask-SQLAlchemy to communicate with MySQL through PyMySQL.
+
+Database configuration is provided through environment variables rather than hard-coded credentials.
+
+---
+
+## 7. Project Folder Structure
+
+```text
 Placements and Skill Gap/
 │
 ├── app/
 │   ├── __init__.py
 │   ├── constants.py
 │   ├── extensions.py
+│   │
 │   ├── models/
 │   │   └── __init__.py
+│   │
 │   ├── routes/
+│   │   ├── admin.py
 │   │   ├── auth.py
 │   │   ├── main.py
-│   │   ├── student.py
-│   │   └── admin.py
+│   │   └── student.py
+│   │
 │   ├── services/
-│   │   ├── skill_gap.py
+│   │   ├── matching.py
 │   │   ├── recommendations.py
-│   │   └── matching.py
+│   │   └── skill_gap.py
+│   │
 │   ├── static/
 │   │   ├── css/
 │   │   │   └── app.css
 │   │   └── js/
 │   │       └── app.js
+│   │
 │   ├── templates/
+│   │   ├── admin/
+│   │   ├── auth/
+│   │   ├── main/
+│   │   ├── student/
+│   │   └── base.html
+│   │
 │   └── seed.py
 │
 ├── database/
 │   └── mysql_setup.sql
 │
 ├── instance/
-│   └── (local database and private uploaded files)
-│
 ├── tests/
 │   └── test_app.py
 │
 ├── .env.example
 ├── .gitignore
-├── requirements.txt
 ├── README.md
+├── requirements.txt
 └── run.py
-Important Source Files
-File	Responsibility
-run.py	Creates and runs the Flask application
-app/__init__.py	Application factory, configuration, blueprints, access checks, and CLI commands
-app/extensions.py	Shared SQLAlchemy database extension
-app/models/__init__.py	Database models and relationships
-app/routes/auth.py	Student and admin authentication routes
-app/routes/student.py	Student dashboard, profile, skills, courses, opportunities, and applications
-app/routes/admin.py	Admin dashboard, management features, application review, and reports
-app/routes/main.py	Public home page and opportunity listings
-app/services/skill_gap.py	Career-role skill comparison and readiness calculation
-app/services/recommendations.py	Course recommendations
-app/services/matching.py	Job and internship skill matching
-app/seed.py	Starter skills, roles, courses, and sample opportunity data
-database/mysql_setup.sql	MySQL database and table creation script
-tests/test_app.py	Application workflow tests
+```
 
+### Important Directories
 
-Database Design
-The project uses SQLAlchemy models and supports MySQL as its primary database.
-Table	Purpose
-students	Student account and registration information
-admins	Separate administrator accounts
-student_profiles	Student bio, projects, certifications, academic information, career role, and resume filename
-skills	Shared technical skills catalog
-student_skills	Skills associated with students and their proficiency levels
-career_roles	Career roles selected by students
-role_skills	Required skills associated with career roles
-courses	Learning resources associated with skills
-course_progress	Student course-completion records
-jobs	Job opportunity details
-internships	Internship opportunity details
-job_skills	Skills associated with job listings
-internship_skills	Skills associated with internship listings
-applications	Student applications and their statuses
+- `app/routes/` – Application routes and request handling.
+- `app/models/` – SQLAlchemy database models.
+- `app/services/` – Skill analysis, matching, and recommendation logic.
+- `app/templates/` – HTML pages rendered using Jinja2.
+- `app/static/` – CSS and JavaScript files.
+- `database/` – MySQL database setup script.
+- `tests/` – Application tests.
 
+---
 
-Key Relationships
-- A student has one student profile.
-- A student can have multiple skills, applications, and course-progress records.
-- A career role can require multiple skills, and a skill can be required by multiple career roles.
-- Jobs and internships can each be associated with multiple skills.
-- An application belongs to one student and references either a job or an internship.
-- Database constraints help prevent duplicate applications to the same opportunity.
-Installation and Setup
-Prerequisites
-Install the following before running the project:
-- Python 3.11 or newer
-- MySQL 8.0+ (for the MySQL setup)
-- Git
-- A web browser
-1. Clone the Repository
+## 8. Installation and Setup
+
+Follow these instructions to run the project locally.
+
+### Prerequisites
+
+Install the following software:
+
+- Python 3.10 or later.
+- MySQL Server.
+- MySQL Workbench (optional).
+- Git.
+- Visual Studio Code or another code editor.
+
+### Step 1: Clone the Repository
+
+```bash
 git clone <YOUR_GITHUB_REPOSITORY_URL>
-cd <YOUR_PROJECT_FOLDER>
-Replace the URL and folder name with your actual GitHub repository details.
-2. Create a Virtual Environment
-Windows PowerShell:
-py -m venv .venv
-.venv\Scripts\Activate.ps1
-Windows Command Prompt:
-py -m venv .venv
+```
+
+Move into the project directory:
+
+```bash
+cd "Placements and Skill Gap"
+```
+
+### Step 2: Create a Virtual Environment
+
+```bash
+python -m venv .venv
+```
+
+### Step 3: Activate the Virtual Environment
+
+**Windows:**
+
+```bash
 .venv\Scripts\activate
-macOS / Linux:
-python3 -m venv .venv
+```
+
+**Linux / macOS:**
+
+```bash
 source .venv/bin/activate
-3. Install Dependencies
-python -m pip install --upgrade pip
+```
+
+### Step 4: Install Dependencies
+
+```bash
 pip install -r requirements.txt
-4. Configure Environment Variables
-Copy .env.example to .env.
+```
 
-Windows PowerShell:
-Copy-Item .env.example .env
-Windows Command Prompt:
-copy .env.example .env
-Open .env and set your own secret key and database connection details. See Environment Configuration.
-5. Configure MySQL
-Create the database and tables using the supplied SQL script.
+### Step 5: Configure MySQL
 
-You can run database/mysql_setup.sql in MySQL Workbench or from the MySQL command line:
-mysql -u root -p < database/mysql_setup.sql
-Then update DATABASE_URL in .env with the username and password of your MySQL database user.
+1. Start your MySQL server.
+2. Open MySQL Workbench or your MySQL command-line client.
+3. Execute the SQL setup script:
 
-The application's init-db command also creates the SQLAlchemy tables and inserts starter catalog data. Use the SQL script to create the database/schema, then run the application initialization command.
-Environment Configuration
-The .env.example file contains these settings:
-SECRET_KEY=replace-with-a-long-random-secret
-DATABASE_URL=mysql+pymysql://placement_user:your_password@localhost/smart_placement_db?charset=utf8mb4
-ALLOW_LOCAL_SQLITE=0
-UPLOAD_FOLDER=instance/resumes
-MAX_CONTENT_LENGTH=5242880
-Variable	Description
-SECRET_KEY	Secret key used by Flask sessions and security features
-DATABASE_URL	SQLAlchemy database connection URL
-ALLOW_LOCAL_SQLITE	Set to 1 to permit SQLite for local development
-UPLOAD_FOLDER	Location used to store uploaded resumes
-MAX_CONTENT_LENGTH	Maximum request size in bytes; default is 5 MB
+```text
+database/mysql_setup.sql
+```
 
+4. Confirm that the database has been created.
+5. Configure the database connection in your `.env` file.
 
-MySQL Connection Example
-DATABASE_URL=mysql+pymysql://placement_user:your_password@localhost/smart_placement_db?charset=utf8mb4
-ALLOW_LOCAL_SQLITE=0
-Create the MySQL user and grant it the permissions required by the application. Replace the example username and password with your own credentials.
-Optional SQLite Local Demo
-SQLite is supported only when explicitly enabled:
-SECRET_KEY=use-a-long-random-local-secret
-DATABASE_URL=sqlite:///smart_placement.db
-ALLOW_LOCAL_SQLITE=1
-Do not use the example secret in a deployed application. Do not commit your .env file.
-Run the Application
-After installing dependencies and configuring .env, initialize the database and starter catalog:
+### Step 6: Configure Environment Variables
+
+Create a `.env` file in the project root directory.
+
+Example:
+
+```env
+SECRET_KEY=replace_with_a_secure_random_secret
+DATABASE_URL=mysql+pymysql://USERNAME:PASSWORD@localhost/smart_placement_db
+```
+
+Replace:
+
+- `USERNAME` with your MySQL username.
+- `PASSWORD` with your MySQL password.
+- The secret key with a secure random value.
+
+Do not upload your actual `.env` file to GitHub.
+
+### Step 7: Initialize the Database
+
+Run:
+
+```bash
 flask --app run.py init-db
-Start the Flask application:
-python run.py
-Open the following address in your browser:
-http://127.0.0.1:5000
-Register a student account from the application home page to explore the student features.
-Create an Admin Account
-Admin accounts are created from the command line rather than through the student registration page.
+```
 
-Run:
+This initializes the database tables and seed data through the application's CLI command.
+
+### Step 8: Create an Admin Account
+
+```bash
 flask --app run.py create-admin
-Enter the administrator's name, email address, and password when prompted.
+```
 
-Then open the admin login page:
-http://127.0.0.1:5000/auth/admin-login
-Use the administrator credentials you created.
-Run Tests
-The project includes workflow tests configured to use an isolated in-memory SQLite database.
+Follow the prompts to create the administrator account.
 
-Run:
-python -m unittest discover -s tests -v
-Review the test output to confirm which tests passed or failed in your environment.
-Security Notes
-- Passwords are stored as Werkzeug password hashes rather than plain text.
-- CSRF protection is enabled for forms through Flask-WTF.
-- Student and admin routes use role-based session checks.
-- Resume uploads are limited to PDF, DOC, and DOCX extensions and have a default maximum request size of 5 MB.
-- Resume files are stored outside the public static directory and are served through an authenticated student route.
-- Use a strong, unique SECRET_KEY.
-- Do not commit .env, database credentials, real student information, or uploaded resumes.
-- Use HTTPS and a least-privilege database account when deploying.
-- Keep Flask debug mode disabled in production and use a production WSGI server.
-Limitations and Future Enhancements
-The current project provides portal-based opportunity listings and application tracking. It does not automatically scrape external job boards or send email notifications. External application URLs may be stored as opportunity metadata.
+### Step 9: Run the Application
 
-Possible future improvements include:
-- Email notifications for application status changes.
-- More advanced resume feedback and skill recommendations.
-- More advanced career and opportunity recommendations.
-- Additional placement analytics and downloadable reports.
-- Integration with verified external job and internship sources.
-- More extensive automated and browser-based testing.
-Contributing
-Contributions, suggestions, and bug reports are welcome.
+```bash
+python run.py
+```
+
+Open your browser and visit:
+
+```text
+http://127.0.0.1:5000/
+```
+
+The application should display the Pathway home page if the configuration and startup are successful.
+
+---
+
+## 9. Running Tests
+
+The project includes application tests under the `tests/` directory.
+
+Run the tests using:
+
+```bash
+pytest
+```
+
+For additional diagnostic output:
+
+```bash
+pytest -v
+```
+
+Ensure the required dependencies and test configuration are available before running the tests.
+
+---
+
+## 10. Security Features
+
+The project includes security-related measures such as:
+
+- Password hashing using Werkzeug.
+- Session-based authentication.
+- Separate student and administrator access.
+- Role-based route protection.
+- CSRF protection using Flask-WTF.
+- Environment-based configuration for sensitive credentials.
+- Resume upload size restrictions.
+- File extension validation.
+- Database relationships and constraints.
+
+**Security recommendation:** Use HTTPS in production, keep dependencies updated, restrict access to uploaded resumes, and add stronger file-content validation and malware scanning before accepting untrusted documents.
+
+---
+
+## 11. Application Status Tracking
+
+Students can monitor their applications through the portal.
+
+| Status | Meaning |
+|---|---|
+| Applied | Application submitted successfully. |
+| Under Review | Application is being reviewed. |
+| Shortlisted | Student has been shortlisted. |
+| Interview Scheduled | Interview has been scheduled. |
+| Selected | Student has been selected. |
+| Rejected | Application was not selected. |
+
+Administrators can update application statuses through the admin dashboard.
+
+---
+
+## 12. Future Enhancements
+
+Possible improvements for future versions include:
+
+- AI-powered resume analysis.
+- Advanced career recommendations.
+- More detailed skill assessment tests.
+- Email notifications for application updates.
+- Interview preparation resources.
+- Advanced placement analytics.
+- Integration with verified external job portals.
+- Improved resume security and document validation.
+
+These are proposed enhancements and should not be considered implemented features unless added to the application.
+
+---
+
+## 13. Contribution
+
+Contributions and suggestions are welcome.
+
+To contribute:
+
 1. Fork the repository.
-2. Create a feature branch.
-3. Make and test your changes.
-4. Commit your changes with a clear message.
-5. Open a pull request describing the update.
-Project Information
-Project Name: Smart Placement & Internship Portal with Skill-Gap Analysis
-Application Name: Pathway
-Project Type: Web Application
-Domain: Career Guidance, Skill Assessment, Placements, and Internships
-Backend: Python Flask
-Database: MySQL
+2. Create a new feature branch.
+3. Make your changes.
+4. Test your changes.
+5. Submit a pull request with a clear description.
 
-## Shared Deployment (Railway)
+---
 
-The repository includes `railway.json` for the production web process. To give students and administrators one shared application and database:
+## 14. Project Information
 
-1. Create a Railway project from this GitHub repository and the `main` branch.
-2. Add a MySQL service to the Railway project.
-3. Set these variables on the web service. Replace `MySQL` with the exact name of the database service if it differs:
-   - `DATABASE_URL=${{MySQL.MYSQL_URL}}`
-   - `ALLOW_LOCAL_SQLITE=0`
-   - `COOKIE_SECURE=1`
-   - `SECRET_KEY` to a newly generated random value (never reuse or commit a local secret).
-   - `OPENAI_API_KEY` to a key from your OpenAI API project if you want the AI career assistant enabled.
-   - `OPENAI_MODEL=gpt-6-luna` (optional; this is the default).
-4. Attach a persistent volume to the web service at `/app/instance` so uploaded resumes survive redeploys.
-5. Deploy the web service. Open its shell and run `flask --app run.py init-db` once, then run `flask --app run.py create-admin` for each administrator. Do not run `init-db` on every deployment because it also reseeds starter catalog data.
-6. Generate a public domain for the web service and share that URL. Students and administrators sign in through the same hosted app.
+| Detail | Information |
+|---|---|
+| Project Name | Pathway |
+| Project Type | Web-Based Application |
+| Domain | Placement and Internship Management |
+| Backend | Python Flask |
+| Frontend | HTML, CSS, Bootstrap 5, JavaScript |
+| Database | MySQL |
+| ORM | Flask-SQLAlchemy |
 
-The local SQLite database and local administrator accounts are not copied to Railway. Create the administrator accounts against the deployed database using the CLI commands above. Keep the MySQL service private; the web service connects to it through Railway's internal service URL.
+---
 
-Railway's free plan has limited monthly usage credits. App and database usage may exceed the free allowance; review [current Railway pricing](https://railway.com/pricing) before deploying.
+## 15. License
 
-## AI Career Assistant
+Add a license file to the repository if you intend to distribute this project under an open-source license.
 
-Students can open **AI career assistant** from the student navigation. It uses the student's saved skill levels, career goal, readiness, missing skills, and matching course titles to provide career-preparation guidance. The chat history is held only in the current page, and the Responses API request disables response storage. The student's message and profile summary are sent to OpenAI for each reply.
+---
 
-To enable it locally, add `OPENAI_API_KEY` to the ignored `.env` file and restart the app. You can optionally set `OPENAI_MODEL` to another model available to your API project; the default is `gpt-6-luna`. On Railway, add these as web-service variables. Never put an API key in templates, JavaScript, or a committed file. OpenAI API usage has separate billing from ChatGPT subscriptions; check your API project's billing and usage limits before enabling it.
-
-Without `OPENAI_API_KEY`, students can still open the chat page, but sending a message returns a configuration message.
+**Pathway – Build Your Skills. Discover Opportunities. Prepare for Your Career.**

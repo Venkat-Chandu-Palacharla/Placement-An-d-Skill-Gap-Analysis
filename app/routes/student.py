@@ -11,6 +11,7 @@ from app.extensions import db
 from app.models import Application, CareerRole, Course, CourseProgress, Internship, Job, Skill, Student, StudentProfile, StudentSkill, utc_now
 from app.services.matching import match_percentage
 from app.services.recommendations import recommend_courses
+from app.services.resume_skills import find_resume_skills
 from app.services.skill_gap import analyze_skill_gap
 
 student_bp = Blueprint("student", __name__)
@@ -49,6 +50,32 @@ def _valid_resume(upload):
             return None, "The DOCX file is invalid or corrupted."
         upload.stream.seek(0)
     return filename, None
+
+
+def _add_resume_skills(student, filename, content):
+    """Analyze resume text and add newly identified catalog skills."""
+    try:
+        detected = find_resume_skills(filename, content, Skill.query.order_by(Skill.name).all())
+    except Exception as error:
+        current_app.logger.warning("Could not extract resume text: %s", error)
+        return [], "Resume text could not be read. Check that the file is a valid, unencrypted PDF, DOC, or DOCX."
+    existing_ids = {link.skill_id for link in student.skills}
+    new_skills = [skill for skill in detected if skill.id not in existing_ids]
+    for skill in new_skills:
+        db.session.add(StudentSkill(student=student, skill=skill, proficiency="Beginner"))
+    if not detected:
+        return [], "No catalog skills were found in the resume text. Scanned PDFs need OCR, and only skills in the catalog are added."
+    return new_skills, None
+
+
+def _save_resume_and_extract_skills(student, upload, filename):
+    """Save a validated resume and add any newly identified catalog skills."""
+    content = upload.read()
+    extension = Path(filename).suffix.lower().lstrip(".")
+    stored_name = f"{student.id}-{uuid4().hex}.{extension}"
+    (Path(current_app.config["UPLOAD_FOLDER"]) / stored_name).write_bytes(content)
+    student.profile.resume_filename = stored_name
+    return _add_resume_skills(student, filename, content)
 
 
 @student_bp.get("/")
@@ -123,10 +150,7 @@ def profile():
                 if resume_error:
                     flash(resume_error, "error")
                     return redirect(url_for("student.profile"))
-                extension = Path(_original_filename).suffix.lower().lstrip(".")
-                stored_name = f"{student.id}-{uuid4().hex}.{extension}"
-                upload.save(Path(current_app.config["UPLOAD_FOLDER"]) / stored_name)
-                student.profile.resume_filename = stored_name
+                extracted, extraction_message = _save_resume_and_extract_skills(student, upload, _original_filename)
             try:
                 db.session.commit()
             except IntegrityError:
@@ -134,9 +158,76 @@ def profile():
                 flash("That username is already in use.", "error")
             else:
                 session["user_name"] = student.full_name
-                flash("Profile updated.", "success")
+                if upload and upload.filename:
+                    if extraction_message:
+                        flash(extraction_message, "success" if extraction_message.startswith("Resume uploaded") else "info")
+                    elif extracted:
+                        names = ", ".join(skill.name for skill in extracted[:10])
+                        more = f" and {len(extracted) - 10} more" if len(extracted) > 10 else ""
+                        flash(f"Profile updated. Added {len(extracted)} resume skill(s): {names}{more}.", "success")
+                    else:
+                        flash("Profile updated. The detected resume skills were already in your profile.", "success")
+                else:
+                    flash("Profile updated.", "success")
                 return redirect(url_for("student.profile"))
     return render_template("student/profile.html", student=student, roles=CareerRole.query.order_by(CareerRole.title).all())
+
+
+@student_bp.post("/resume/upload")
+def upload_resume():
+    student = current_student()
+    if not student.profile:
+        student.profile = StudentProfile()
+        db.session.flush()
+    upload = request.files.get("resume")
+    if not upload or not upload.filename:
+        flash("Choose a resume file to upload.", "error")
+        return redirect(url_for("student.dashboard"))
+    filename, error = _valid_resume(upload)
+    if error:
+        flash(error, "error")
+        return redirect(url_for("student.dashboard"))
+    try:
+        extracted, message = _save_resume_and_extract_skills(student, upload, filename)
+        db.session.commit()
+    except (ValueError, OSError, zipfile.BadZipFile) as error:
+        db.session.rollback()
+        current_app.logger.warning("Could not extract resume text: %s", error)
+        flash("The resume could not be read. Please try a text-based PDF or DOCX.", "error")
+        return redirect(url_for("student.dashboard"))
+    if message:
+        flash(message, "info")
+    elif extracted:
+        names = ", ".join(skill.name for skill in extracted[:10])
+        more = f" and {len(extracted) - 10} more" if len(extracted) > 10 else ""
+        flash(f"Resume analyzed. Added {len(extracted)} skill(s): {names}{more}.", "success")
+    else:
+        flash("Resume uploaded. The detected skills were already in your profile.", "success")
+    return redirect(url_for("student.dashboard"))
+
+
+@student_bp.post("/resume/analyze")
+def analyze_saved_resume():
+    student = current_student()
+    filename = student.profile.resume_filename if student.profile else None
+    if not filename:
+        flash("Upload a resume before analyzing it.", "error")
+        return redirect(url_for("student.dashboard"))
+    resume_path = Path(current_app.config["UPLOAD_FOLDER"]) / filename
+    if not resume_path.is_file() or resume_path.name != filename:
+        flash("The saved resume file could not be found. Upload it again.", "error")
+        return redirect(url_for("student.dashboard"))
+    extracted, message = _add_resume_skills(student, filename, resume_path.read_bytes())
+    db.session.commit()
+    if message:
+        flash(message, "info")
+    elif extracted:
+        names = ", ".join(skill.name for skill in extracted[:10])
+        more = f" and {len(extracted) - 10} more" if len(extracted) > 10 else ""
+        flash(f"Resume analyzed. Added {len(extracted)} skill(s): {names}{more}.", "success")
+    else:
+        flash("Resume analyzed. All matching catalog skills are already in your profile.", "success")
+    return redirect(url_for("student.dashboard"))
 
 
 @student_bp.get("/resume")

@@ -71,6 +71,7 @@ Use a database user with only the permissions the app needs. The `init-db` comma
 1. **Foundation and database:** app factory, strict environment configuration, MySQL via PyMySQL, table initialization, and seed catalog.
 2. **Authentication:** student registration/login, separately provisioned admin accounts, password hashing, session roles, CSRF-protected POST forms, and route authorization.
 3. **Student preparation:** editable profile and private resume download, skill inventory, selected career goal, database-based readiness percentage, and missing-skill course recommendations.
+   Students can upload PDF, DOC, or DOCX resumes from the dashboard to detect skills already in the catalog. PDFs need selectable text; image-only scanned PDFs are not parsed automatically.
 4. **Opportunities:** searchable jobs and internships, skill-overlap match ranking, application submission, duplicate prevention, and student application history.
 5. **Admin operations:** student directory, create/edit/delete management for skills, roles, courses, jobs, and internships, plus application status review.
 6. **Reports:** Pandas aggregation rendered with Chart.js for student skills, career readiness, application status, and opportunity type.

@@ -1,10 +1,17 @@
 import unittest
 from io import BytesIO
+from types import SimpleNamespace
+from unittest.mock import patch
+
+from docx import Document
+from pypdf import PdfWriter
+from pypdf.generic import DecodedStreamObject, DictionaryObject, NameObject
 
 from app import create_app
 from app.extensions import db
 from app.models import Admin, Application, CareerRole, Course, Job, Skill, Student, StudentSkill
 from app.seed import seed_database
+from app.services.resume_skills import find_resume_skills
 
 
 class PortalWorkflowTests(unittest.TestCase):
@@ -95,6 +102,50 @@ class PortalWorkflowTests(unittest.TestCase):
         )
         self.assertEqual(response.status_code, 200)
         self.assertIn(b"invalid or corrupted", response.data)
+
+    def test_dashboard_resume_upload_adds_detected_docx_skills(self):
+        self.register_student()
+        document = Document()
+        document.add_paragraph("Experience with Python, SQL, and JavaScript.")
+        content = BytesIO()
+        document.save(content)
+        content.seek(0)
+        response = self.client.post(
+            "/student/resume/upload",
+            data={"resume": (content, "candidate.docx")},
+            content_type="multipart/form-data",
+            follow_redirects=True,
+        )
+        self.assertEqual(response.status_code, 200)
+        self.assertIn(b"Added 3 skill(s)", response.data)
+        self.assertEqual(StudentSkill.query.count(), 3)
+
+    def test_resume_skill_extraction_reads_pdf_text(self):
+        writer = PdfWriter()
+        page = writer.add_blank_page(width=612, height=792)
+        font = writer._add_object(DictionaryObject({
+            NameObject("/Type"): NameObject("/Font"),
+            NameObject("/Subtype"): NameObject("/Type1"),
+            NameObject("/BaseFont"): NameObject("/Helvetica"),
+        }))
+        page[NameObject("/Resources")] = DictionaryObject({
+            NameObject("/Font"): DictionaryObject({NameObject("/F1"): font}),
+        })
+        stream = DecodedStreamObject()
+        stream.set_data(b"BT /F1 12 Tf 72 720 Td (Python and SQL) Tj ET")
+        page[NameObject("/Contents")] = writer._add_object(stream)
+        content = BytesIO()
+        writer.write(content)
+        found = find_resume_skills("candidate.pdf", content.getvalue(), Skill.query.all())
+        self.assertEqual({skill.name for skill in found}, {"Python", "SQL"})
+
+    def test_legacy_doc_skill_extraction_uses_doc_parser(self):
+        with patch(
+            "app.services.resume_skills.extract_doc_text",
+            return_value=SimpleNamespace(text="Python and SQL"),
+        ):
+            found = find_resume_skills("candidate.doc", b"legacy document bytes", Skill.query.all())
+        self.assertEqual({skill.name for skill in found}, {"Python", "SQL"})
 
     def test_admin_can_change_application_status(self):
         self.register_student()

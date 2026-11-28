@@ -17,6 +17,8 @@ def create_app(test_config=None):
     load_dotenv(project_root / ".env")
     app = Flask(__name__, instance_relative_config=True)
     database_url = os.getenv("DATABASE_URL")
+    if database_url and database_url.startswith("mysql://"):
+        database_url = "mysql+pymysql://" + database_url[len("mysql://"):]
     allow_local_sqlite = os.getenv("ALLOW_LOCAL_SQLITE", "0") == "1"
     if test_config is None:
         valid_mysql = database_url and database_url.startswith("mysql+pymysql://")

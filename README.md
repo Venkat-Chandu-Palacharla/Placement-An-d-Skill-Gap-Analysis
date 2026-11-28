@@ -345,3 +345,22 @@ Project Type: Web Application
 Domain: Career Guidance, Skill Assessment, Placements, and Internships
 Backend: Python Flask
 Database: MySQL
+
+## Shared Deployment (Railway)
+
+The repository includes `railway.json` for the production web process. To give students and administrators one shared application and database:
+
+1. Create a Railway project from this GitHub repository and the `main` branch.
+2. Add a MySQL service to the Railway project.
+3. Set these variables on the web service. Replace `MySQL` with the exact name of the database service if it differs:
+   - `DATABASE_URL=${{MySQL.MYSQL_URL}}`
+   - `ALLOW_LOCAL_SQLITE=0`
+   - `COOKIE_SECURE=1`
+   - `SECRET_KEY` to a newly generated random value (never reuse or commit a local secret).
+4. Attach a persistent volume to the web service at `/app/instance` so uploaded resumes survive redeploys.
+5. Deploy the web service. Open its shell and run `flask --app run.py init-db` once, then run `flask --app run.py create-admin` for each administrator. Do not run `init-db` on every deployment because it also reseeds starter catalog data.
+6. Generate a public domain for the web service and share that URL. Students and administrators sign in through the same hosted app.
+
+The local SQLite database and local administrator accounts are not copied to Railway. Create the administrator accounts against the deployed database using the CLI commands above. Keep the MySQL service private; the web service connects to it through Railway's internal service URL.
+
+Railway's free plan has limited monthly usage credits. App and database usage may exceed the free allowance; review [current Railway pricing](https://railway.com/pricing) before deploying.
